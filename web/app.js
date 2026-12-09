@@ -1,0 +1,507 @@
+/* SIXFOLD studio: the FM-1 firmware (web/sixfold.wasm, the same C) runs here on the page's thread; its audio goes
+ * to an AudioWorklet through a short queue. Nothing here composes or synthesises: the firmware does it all. */
+'use strict';
+(() => {
+  const SR = 44100, CHUNK = 512;
+  const $ = (id) => document.getElementById(id);
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PG = { HOME: 0, HABIT: 1, W1: 2, W2: 3, VOICE: 4, ENV: 5, SHIM: 6, SONG: 7, MIX: 8, GALLERY: 9, ARP: 10, GLOBAL: 11 };
+  const BTN = { OCT_DOWN: 0, OCT_UP: 1 };
+  const STORE_KEY = 'sixfold-store-v3', THUMB_KEY = 'sixfold-thumbs';
+
+  let ex = null;            // the wasm exports
+  const mem8 = () => new Uint8Array(ex.memory.buffer);
+  const cstr = (p) => { const m = mem8(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.subarray(p, e)); };
+  const get = (id) => ex.wasm_get(id) >>> 0;
+  const text = (id, arg = 0) => cstr(ex.wasm_text(id, arg >>> 0));
+  const knob = (pg, k) => ex.wasm_knob_get(pg, k);
+  const knobSet = (pg, k, v) => ex.wasm_knob_set(pg, k, v | 0);
+  const knobText = (pg, k) => cstr(ex.wasm_knob_text(pg, k));
+  const codeText = (c) => text(0, c);
+  function parseCode(s) {
+    const p = ex.wasm_buf(), b = new TextEncoder().encode(String(s).slice(0, 20) + '\0');
+    mem8().set(b.subarray(0, 32), p);
+    return ex.wasm_parse_code(p) >>> 0;
+  }
+
+  /* ------------------------------------------------------------------ settings in localStorage */
+  let lastStore = '';
+  function storeLoad() {
+    try {
+      const s = localStorage.getItem(STORE_KEY);
+      if (!s) return false;
+      const bytes = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+      if (bytes.length !== ex.wasm_store_size()) return false;
+      mem8().set(bytes, ex.wasm_store_ptr());
+      ex.wasm_store_loaded();
+      lastStore = s;
+      return true;
+    } catch (e) { return false; }
+  }
+  function storeSave() {
+    const b = mem8().subarray(ex.wasm_store_ptr(), ex.wasm_store_ptr() + ex.wasm_store_size());
+    let s = '';
+    for (const x of b) s += String.fromCharCode(x);
+    s = btoa(s);
+    if (s !== lastStore) { try { localStorage.setItem(STORE_KEY, s); lastStore = s; } catch (e) { /* private mode */ } }
+  }
+  let thumbs = {};
+  try { thumbs = JSON.parse(localStorage.getItem(THUMB_KEY) || '{}'); } catch (e) { thumbs = {}; }
+
+  /* ------------------------------------------------------------------ audio */
+  const WORKLET = `
+class SixfoldOut extends AudioWorkletProcessor {
+  constructor() { super(); this.q = []; this.c = null; this.pos = 0; this.used = 0; this.n = 0;
+    this.step = 44100 / sampleRate; this.port.onmessage = (e) => this.q.push(e.data); }
+  process(_, outs) {
+    const L = outs[0][0], R = outs[0][1] || outs[0][0];
+    for (let i = 0; i < L.length; i++) {
+      if (!this.c || this.pos >= this.c.length / 2) {
+        if (this.c) { this.pos -= this.c.length / 2; this.used += this.c.length / 2; }
+        this.c = this.q.shift() || null;
+        if (!this.c) { L[i] = R[i] = 0; this.pos = 0; continue; }
+      }
+      const j = Math.floor(this.pos), f = this.pos - j, c = this.c, n = c.length / 2, k = j + 1 < n ? j + 1 : j;
+      L[i] = c[2 * j] + (c[2 * k] - c[2 * j]) * f;
+      R[i] = c[2 * j + 1] + (c[2 * k + 1] - c[2 * j + 1]) * f;
+      this.pos += this.step;
+    }
+    if (++this.n % 8 === 0) this.port.postMessage(this.used + Math.floor(this.pos));
+    return true;
+  }
+}
+registerProcessor('sixfold-out', SixfoldOut);`;
+  let ctx = null, node = null, spNode = null, spQueue = [], sent = 0, used = 0, vol = 0.8;
+  let idleT0 = performance.now(), idleSent = 0, rec = null;
+
+  async function startAudio() {
+    if (ctx) { if (ctx.state !== 'running') await ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({ sampleRate: SR, latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+    try {
+      const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+      await ctx.audioWorklet.addModule(url);
+      node = new AudioWorkletNode(ctx, 'sixfold-out', { numberOfInputs: 0, outputChannelCount: [2] });
+      node.port.onmessage = (e) => { used = e.data; };
+      node.connect(ctx.destination);
+    } catch (e) {                                  // no AudioWorklet: a ScriptProcessor pulls the same queue
+      spNode = ctx.createScriptProcessor(4096, 0, 2);
+      const step = SR / ctx.sampleRate; let c = null, pos = 0;
+      spNode.onaudioprocess = (ev) => {
+        const L = ev.outputBuffer.getChannelData(0), R = ev.outputBuffer.getChannelData(1);
+        for (let i = 0; i < L.length; i++) {
+          if (!c || pos >= c.length / 2) { if (c) { pos -= c.length / 2; used += c.length / 2; } c = spQueue.shift() || null; if (!c) { L[i] = R[i] = 0; pos = 0; continue; } }
+          const j = Math.floor(pos); L[i] = c[2 * j]; R[i] = c[2 * j + 1]; pos += step;
+        }
+      };
+      spNode.connect(ctx.destination);
+    }
+    sent = used = 0;
+    if (ctx.state !== 'running') await ctx.resume();
+  }
+
+  function renderChunk(send) {
+    ex.wasm_step(Math.floor(performance.now()) >>> 0);
+    const p = ex.wasm_audio_process(CHUNK);
+    const pcm = new Int16Array(ex.memory.buffer, p, CHUNK * 2);
+    if (!send) return;
+    const f = new Float32Array(CHUNK * 2), g = vol / 32768;
+    for (let i = 0; i < f.length; i++) f[i] = pcm[i] * g;
+    if (rec) rec.push(Int16Array.from(pcm));
+    if (node) node.port.postMessage(f, [f.buffer]); else spQueue.push(f);
+    sent += CHUNK;
+  }
+  function pump() {
+    if (!ex) return;
+    if (ctx && ctx.state === 'running') {
+      const target = (document.hidden ? 1.5 : spNode ? 0.25 : 0.12) * SR;
+      let n = 0;
+      while (sent - used < target && n++ < 64) renderChunk(true);
+      if (n === 0) ex.wasm_step(Math.floor(performance.now()) >>> 0);
+    } else {                                       // no sound yet: the firmware still runs in real time, silently
+      const want = Math.floor((performance.now() - idleT0) / 1000 * SR);
+      let n = 0;
+      while (idleSent < want && n++ < 16) { renderChunk(false); idleSent += CHUNK; }
+      if (idleSent < want) idleSent = want;
+      if (n === 0) ex.wasm_step(Math.floor(performance.now()) >>> 0);
+    }
+  }
+
+  /* ------------------------------------------------------------------ the flake */
+  const fc = $('flake'), fx = fc.getContext('2d');
+  let geo = null;
+  function buildGeo() {
+    const D = ex.wasm_flake_dim(), R = (D - 1) / 2, W = fc.width, s = (W * 0.47) / (Math.sqrt(3) * R);
+    const cells = [];
+    for (let r = -R; r <= R; r++) for (let q = -R; q <= R; q++) {
+      const d = (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
+      if (d > R) continue;
+      const x = s * Math.sqrt(3) * (q + r / 2), y = s * 1.5 * r;
+      const ang = (Math.atan2(y, x) * 180 / Math.PI + 30 + 360) % 360;
+      cells.push({ i: (r + R) * D + (q + R), x: W / 2 + x, y: W / 2 + y, d, sec: Math.floor(ang / 60) % 6 });
+    }
+    const hex = [];
+    for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 30); hex.push([Math.cos(a) * s * 1.04, Math.sin(a) * s * 1.04]); }
+    geo = { D, R, cells, hex, s };
+  }
+  function drawFlake(into, size) {
+    const c = into || fx, W = size || fc.width, sc = W / fc.width;
+    const NO = ex.wasm_nofreeze(), map = new Uint16Array(ex.memory.buffer, ex.wasm_flake_map(), geo.D * geo.D);
+    let maxStep = 1;
+    for (const cl of geo.cells) { const v = map[cl.i]; if (v !== NO && v > maxStep) maxStep = v; }
+    const playing = !into && get(0) && !get(6);
+    let arm = -1, rad = 0, played = 0;
+    if (playing) {
+      const st = get(1), spsec = get(3) * 16;
+      arm = Math.min(5, Math.floor(st / spsec));
+      rad = get(23) ? Math.floor((st % spsec) * (get(8) + 1) / spsec) : geo.R;
+      played = arm;
+    }
+    c.clearRect(0, 0, W, W);
+    c.save(); c.scale(sc, sc);
+    for (const cl of geo.cells) {
+      const v = map[cl.i];
+      if (v === NO) continue;
+      const age = v / maxStep;
+      let fill;
+      if (playing && cl.sec === arm && cl.d <= rad) fill = `hsl(39 100% ${62 + 20 * age}%)`;
+      else if (playing && cl.sec < played) fill = `hsl(205 70% ${78 + 18 * age}%)`;
+      else fill = `hsl(212 ${55 - 30 * age}% ${66 + 30 * age}%)`;
+      c.fillStyle = fill;
+      c.beginPath();
+      const h = geo.hex;
+      c.moveTo(cl.x + h[0][0], cl.y + h[0][1]);
+      for (let k = 1; k < 6; k++) c.lineTo(cl.x + h[k][0], cl.y + h[k][1]);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  /* ------------------------------------------------------------------ the Habit Pad */
+  const pad = $('pad'), px = pad.getContext('2d');
+  const NK_COL = ['#5d86b8', '#8a7fb0', '#6c9aa3', '#9fb7d9', '#cfe1f5', '#7ea6cf'];
+  let padBg = null;
+  function padBackground() {
+    const W = pad.width, H = pad.height, img = px.createImageData(W, H), names = {};
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const t = Math.min(31, Math.floor(x / W * 32)), h = Math.min(31, Math.floor((1 - y / H) * 32));
+      const n = ex.wasm_nakaya(t, h), col = NK_COL[n % 6], o = (y * W + x) * 4;
+      img.data[o] = parseInt(col.slice(1, 3), 16) * 0.42; img.data[o + 1] = parseInt(col.slice(3, 5), 16) * 0.42;
+      img.data[o + 2] = parseInt(col.slice(5, 7), 16) * 0.5; img.data[o + 3] = 255;
+      (names[n] = names[n] || []).push([x, y]);
+    }
+    padBg = { img, labels: Object.entries(names).map(([n, pts]) => {
+      let sx = 0, sy = 0; for (const p of pts) { sx += p[0]; sy += p[1]; }
+      return { name: text(4, +n), x: sx / pts.length, y: sy / pts.length };
+    }) };
+  }
+  function drawPad() {
+    const W = pad.width, H = pad.height, t = knob(PG.HOME, 0), h = knob(PG.HOME, 1);
+    px.putImageData(padBg.img, 0, 0);
+    px.font = '600 13px system-ui'; px.textAlign = 'center'; px.fillStyle = 'rgba(234,244,255,.85)';
+    for (const l of padBg.labels) px.fillText(l.name, l.x, l.y);
+    px.fillStyle = 'rgba(188,214,242,.8)'; px.textAlign = 'left'; px.fillText('0 °C', 6, H - 6);
+    px.textAlign = 'right'; px.fillText('−30 °C', W - 6, H - 6);
+    px.textAlign = 'left'; px.fillText('↑ more moisture', 6, 16);
+    const x = t / 127 * W, y = (1 - h / 127) * H;
+    px.strokeStyle = '#ffc46b'; px.lineWidth = 3; px.beginPath(); px.arc(x, y, 11, 0, 7); px.stroke();
+    px.fillStyle = '#ffc46b'; px.beginPath(); px.arc(x, y, 3, 0, 7); px.fill();
+    const hab = text(4, ex.wasm_nakaya(t >> 2, h >> 2));
+    pad.setAttribute('aria-valuetext', `${knobText(PG.HOME, 0).replace('-', '−')}, humidity ${Math.round(h * 100 / 127)} percent: ${hab.toLowerCase()} weather`);
+  }
+  function padSet(t, h) { knobSet(PG.HOME, 0, Math.max(0, Math.min(127, t))); knobSet(PG.HOME, 1, Math.max(0, Math.min(127, h))); drawPad(); }
+  function padPointer(e) {
+    const r = pad.getBoundingClientRect();
+    padSet(Math.round((e.clientX - r.left) / r.width * 127), Math.round((1 - (e.clientY - r.top) / r.height) * 127));
+  }
+  pad.addEventListener('pointerdown', (e) => { pad.setPointerCapture(e.pointerId); padPointer(e); });
+  pad.addEventListener('pointermove', (e) => { if (e.buttons) padPointer(e); });
+  pad.addEventListener('keydown', (e) => {
+    const t = knob(PG.HOME, 0), h = knob(PG.HOME, 1), d = e.shiftKey ? 16 : 4;
+    const m = { ArrowRight: [d, 0], ArrowLeft: [-d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] }[e.key];
+    if (m) { e.preventDefault(); padSet(t + m[0], h + m[1]); }
+  });
+
+  /* ------------------------------------------------------------------ controls */
+  const forms = $('forms');
+  for (let i = 0; i < 6; i++) {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="radio" name="form" value="${i}"><span></span>`;
+    forms.appendChild(l);
+  }
+  forms.addEventListener('change', (e) => { knobSet(PG.SONG, 0, +e.target.value); caption(true); });
+
+  const MOVES = [
+    ['Permafrost', 'freeze the rooms (toggle)', true], ['Thaw', 'everything droops and darkens'],
+    ['Flurry', 'the notes scatter'], ['Avalanche', 'a rush down, once'],
+    ['Whiteout', 'a gust of wind'], ['Hush', 'the drums step out']];
+  const moves = $('moves');
+  MOVES.forEach(([name, what, toggle], i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = `<b>${name}</b><small>${what}</small>`;
+    const down = () => { if (toggle) { ex.wasm_perf(i, 1); ex.wasm_perf(i, 0); return; } ex.wasm_perf(i, 1); b.setAttribute('aria-pressed', 'true'); };
+    const up = () => { if (toggle) return; ex.wasm_perf(i, 0); b.setAttribute('aria-pressed', 'false'); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); down(); });
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
+    b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
+    if (toggle) b.dataset.freeze = '1';
+    moves.appendChild(b);
+  });
+
+  const PEDAL_NOTES = {
+    'RIME': 'frost on every attack', 'HEXAD': 'an octave and a fifth above, glittering', 'KOCH': 'echoes at a third and a ninth of the beat',
+    'LAKE': 'the twang of a frozen lake', 'SNOW': 'a soft, muffled room', 'CAVE': 'a long ice cave, dripping',
+    'WIND': 'wind across the field', 'DECAY': 'how long the rooms ring'};
+  const sliders = [];
+  function slider(parent, pg, k, note) {
+    const lbl = cstr(ex.wasm_knob_label(pg, k)), kind = ex.wasm_knob_kind(pg, k);
+    if (!lbl || kind === 13) return;
+    const id = `k${pg}-${k}`, d = document.createElement('div');
+    d.className = 'sl';
+    const max = ex.wasm_knob_max(pg, k), min = kind === 4 ? 39 : 0;
+    d.innerHTML = `<label for="${id}"><span>${lbl[0] + lbl.slice(1).toLowerCase()}</span><output id="${id}o"></output></label>` +
+      `<input type="range" id="${id}" min="${min}" max="${max}" step="1">` + (note ? `<small>${note}</small>` : '');
+    parent.appendChild(d);
+    const inp = d.querySelector('input'), out = d.querySelector('output');
+    const show = () => { const t = knobText(pg, k); out.textContent = t; inp.setAttribute('aria-valuetext', t); };
+    inp.addEventListener('input', () => { knobSet(pg, k, +inp.value); show(); if (pg === PG.HOME) drawPad(); });
+    sliders.push({ inp, pg, k, show, kind });
+  }
+  function buildPedals() {
+    const pedals = $('pedals');
+    for (const [pg, k] of [[PG.W1, 0], [PG.W1, 1], [PG.W1, 2], [PG.W1, 3], [PG.W2, 0], [PG.W2, 1], [PG.W2, 2], [PG.W2, 3], [PG.HOME, 2]])
+      slider(pedals, pg, k, pg === PG.HOME ? 'how fast the flake grows, and how bright' : PEDAL_NOTES[cstr(ex.wasm_knob_label(pg, k))]);
+  }
+  function syncSliders() {
+    for (const s of sliders) {
+      if (document.activeElement === s.inp) continue;
+      let v = knob(s.pg, s.k);
+      if (s.kind === 4 && v < 40) v = 39;
+      if (+s.inp.value !== v) s.inp.value = v;
+      s.show();
+    }
+  }
+
+  /* ------------------------------------------------------------------ keyboard (F3..G5, 27 keys) */
+  const kbd = $('kbd'), keyEls = [];
+  const BLACK = [1, 3, 6, 8, 10];                  // semitones above F: F# G# A# C# D#
+  let held = 0;
+  (() => {
+    const whites = [];
+    for (let k = 0; k < 27; k++) if (!BLACK.includes(k % 12)) whites.push(k);
+    const ww = 100 / whites.length;
+    for (let k = 0, wi = 0; k < 27; k++) {
+      const el = document.createElement('div');
+      if (BLACK.includes(k % 12)) { el.className = 'b'; el.style.left = `calc(${(wi - 0.32) * ww}% + 6px)`; el.style.width = `calc(${ww * 0.64}% - 4px)`; }
+      else { el.className = 'w'; el.style.left = `calc(${wi * ww}% + 6px)`; el.style.width = `calc(${ww}% - 2px)`; wi++; }
+      el.dataset.k = k;
+      kbd.appendChild(el); keyEls[k] = el;
+    }
+  })();
+  function setHeld(m) { held = m; ex.wasm_set_keys(m >>> 0); keyEls.forEach((el, k) => el.classList.toggle('on', !!(m >>> k & 1))); }
+  let ptrKey = -1;
+  kbd.addEventListener('pointerdown', (e) => { const k = +e.target.dataset.k; if (isNaN(k)) return; ensureAudio(); kbd.setPointerCapture(e.pointerId); ptrKey = k; setHeld(held | (1 << k)); });
+  kbd.addEventListener('pointermove', (e) => {
+    if (ptrKey < 0) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY), k = el && el.dataset ? +el.dataset.k : NaN;
+    if (!isNaN(k) && k !== ptrKey) { setHeld((held & ~(1 << ptrKey)) | (1 << k)); ptrKey = k; }
+  });
+  const ptrUp = () => { if (ptrKey >= 0) setHeld(held & ~(1 << ptrKey)); ptrKey = -1; };
+  kbd.addEventListener('pointerup', ptrUp); kbd.addEventListener('pointercancel', ptrUp);
+  const KEYMAP = { a: 7, w: 8, s: 9, e: 10, d: 11, f: 12, t: 13, g: 14, y: 15, h: 16, u: 17, j: 18, k: 19, o: 20, l: 21, p: 22, ';': 23 };
+  kbd.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z' || key === 'x') { e.preventDefault(); if (!e.repeat) ex.wasm_tap_btn(key === 'z' ? BTN.OCT_DOWN : BTN.OCT_UP); return; }
+    const k = KEYMAP[key];
+    if (k === undefined) return;
+    e.preventDefault();
+    if (!e.repeat) { ensureAudio(); setHeld(held | (1 << k)); }
+  });
+  kbd.addEventListener('keyup', (e) => { const k = KEYMAP[e.key.toLowerCase()]; if (k !== undefined) setHeld(held & ~(1 << k)); });
+  kbd.addEventListener('blur', () => setHeld(0));
+
+  /* ------------------------------------------------------------------ gallery */
+  const gal = $('gallery');
+  function thumbFor(code) {
+    if (!code || thumbs[code] || get(6) || get(5) !== code) return;
+    const c = document.createElement('canvas'); c.width = c.height = 160;
+    drawFlake(c.getContext('2d'), 160);
+    thumbs[code] = c.toDataURL('image/png');
+    try { localStorage.setItem(THUMB_KEY, JSON.stringify(thumbs)); } catch (e) { /* full */ }
+  }
+  function drawGallery() {
+    gal.textContent = '';
+    for (let i = 0; i < get(26); i++) {
+      const code = get(100 + i), li = document.createElement('li');
+      const ct = code ? codeText(code) : '';
+      li.innerHTML = code
+        ? `<img alt="" src="${thumbs[code] || 'icons/icon.svg'}" width="120" height="120" style="width:100%;height:auto;border-radius:50%"><span class="code">${ct}</span>` +
+          `<span class="small">${text(1, code >>> 29)}</span><div class="btns"><button type="button" data-a="grow" aria-label="Grow flake ${i + 1}, ${ct}">Grow</button>` +
+          `<button type="button" data-a="keep" aria-label="Replace flake ${i + 1} with the current flake">Keep here</button></div>`
+        : `<span class="small">Slot ${i + 1} is empty</span><div class="btns"><button type="button" data-a="keep" aria-label="Keep the current flake in slot ${i + 1}">Keep here</button></div>`;
+      li.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        if (b.dataset.a === 'grow') { ensureAudio(); ex.wasm_load_code(code, 1); }
+        else { thumbFor(get(5)); ex.wasm_gallery_keep(i); drawGallery(); storeSave(); }
+      }));
+      gal.appendChild(li);
+    }
+  }
+
+  /* ------------------------------------------------------------------ deep controls */
+  function buildDeep() {
+    const deep = $('deep');
+    for (const pg of [PG.VOICE, PG.ENV, PG.SHIM, PG.SONG, PG.MIX, PG.ARP, PG.GLOBAL]) {
+      const h = document.createElement('h3'); h.textContent = text(9, pg); deep.appendChild(h);
+      const box = document.createElement('div'); box.className = 'sliders'; deep.appendChild(box);
+      for (let k = 0; k < 4; k++) {
+        if (pg === PG.SONG && k === 0) continue;    // the form has its own chips
+        if (pg === PG.GLOBAL && k >= 2) continue;   // evolve and motion are checkboxes
+        slider(box, pg, k);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------ status, caption, screen */
+  let lastCap = '', lastArm = -2, lastPlaying = -1, lastGrowing = -1, lastCode = -1;
+  function caption(force) {
+    const playing = get(0), growing = get(6);
+    let s;
+    if (growing) s = 'A flake is growing…';
+    else s = text(10);
+    if (force || s !== lastCap) { $('caption').textContent = s; lastCap = s; }
+  }
+  function facts() {
+    const code = get(5);
+    $('f-form').textContent = text(1, get(27));
+    $('f-key').textContent = `${text(5, get(12))} ${text(6, get(13)).toLowerCase()}`;
+    $('f-bpm').textContent = `${get(4)} bpm`;
+    $('f-habit').textContent = text(4, get(24)).toLowerCase();
+    $('f-ice').textContent = `${get(14)} %`;
+    const playing = get(0), st = get(1), spsec = get(3) * 16, arm = Math.min(5, Math.floor(st / Math.max(1, spsec)));
+    $('f-arm').textContent = playing ? `${arm + 1} of 6, ${text(2, arm).toLowerCase()}` : '-';
+    if (document.activeElement !== $('code') && code) $('code').value = codeText(code);
+    const pb = $('btn-play');
+    pb.textContent = playing ? 'Stop' : 'Play';
+    pb.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    forms.querySelectorAll('input').forEach((r) => { r.checked = +r.value === get(10); });
+    forms.querySelectorAll('span').forEach((sp, i) => { sp.textContent = text(1, i).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()); });
+    $('preset').value = String(get(11));
+    $('habit').value = String(knob(PG.VOICE, 0));
+    $('evolve').checked = !!knob(PG.GLOBAL, 2);
+    $('motion').checked = !!knob(PG.GLOBAL, 3);
+    const fz = moves.querySelector('[data-freeze]');
+    fz.setAttribute('aria-pressed', get(20) ? 'true' : 'false');
+    fc.setAttribute('aria-label', get(6) ? 'A snow crystal, growing' :
+      `A ${text(4, get(24)).toLowerCase()} snow crystal, ${get(14)} percent ice, flake code ${codeText(code)}`);
+    if (playing !== lastPlaying || arm !== lastArm) { lastPlaying = playing; lastArm = arm; caption(true); }
+  }
+  const scr = $('screen'), sx = scr.getContext('2d'), simg = sx.createImageData(240, 240);
+  function drawScreen() {
+    simg.data.set(new Uint8Array(ex.memory.buffer, ex.wasm_fb_rgba(), 240 * 240 * 4));
+    sx.putImageData(simg, 0, 0);
+  }
+
+  /* ------------------------------------------------------------------ wiring */
+  let started = false;
+  async function ensureAudio() {
+    if (started && ctx && ctx.state === 'running') return;
+    started = true;
+    await startAudio();
+    $('start-card').classList.add('done');
+  }
+  function loadFromHash() {
+    const m = /flake=([0-9A-Za-z-]{7,9})/.exec(location.hash);
+    if (!m) return false;
+    const c = parseCode(m[1]);
+    if (c) { ex.wasm_load_code(c, 0); return true; }
+    return false;
+  }
+  function wire() {
+    $('btn-start').addEventListener('click', async () => { await ensureAudio(); if (!get(0) && !get(6)) ex.wasm_play(1); $('btn-play').focus(); });
+    $('btn-play').addEventListener('click', async () => { await ensureAudio(); ex.wasm_play(get(0) ? 0 : 1); });
+    $('btn-grow').addEventListener('click', async () => { await ensureAudio(); ex.wasm_new_flake((Math.random() * 4294967295) >>> 0, 1); caption(true); });
+    const load = async () => {
+      const c = parseCode($('code').value);
+      if (!c) { $('caption').textContent = 'That code has a letter SIXFOLD does not use. Codes use 0–9 and A–Z without I, L, O, U.'; return; }
+      await ensureAudio(); ex.wasm_load_code(c, 1);
+    };
+    $('btn-load').addEventListener('click', load);
+    $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
+    $('btn-share').addEventListener('click', async () => {
+      const url = `${location.origin}${location.pathname}#flake=${codeText(get(5))}`;
+      history.replaceState(null, '', url);
+      try { await navigator.clipboard.writeText(url); $('caption').textContent = 'Link copied. Whoever opens it grows the same flake.'; }
+      catch (e) { $('caption').textContent = `Share this link: ${url}`; }
+    });
+    const ps = $('preset');
+    for (let i = 0; i < 12; i++) ps.add(new Option(text(8, i).toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()), String(i)));
+    ps.addEventListener('change', () => { ex.wasm_select_preset(+ps.value); drawPad(); syncSliders(); });
+    const hs = $('habit');
+    for (let i = 0; i < 7; i++) hs.add(new Option(text(3, i).toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()), String(i)));
+    hs.addEventListener('change', () => knobSet(PG.VOICE, 0, +hs.value));
+    $('evolve').addEventListener('change', (e) => knobSet(PG.GLOBAL, 2, e.target.checked ? 1 : 0));
+    $('motion').addEventListener('change', (e) => knobSet(PG.GLOBAL, 3, e.target.checked ? 1 : 0));
+    $('vol').addEventListener('input', (e) => { vol = e.target.value / 100; });
+    $('btn-rec').addEventListener('click', async (e) => {
+      const b = e.currentTarget;
+      if (!rec) { await ensureAudio(); rec = []; b.textContent = 'Stop and save the WAV'; b.setAttribute('aria-pressed', 'true'); return; }
+      const parts = rec; rec = null; b.textContent = 'Record a WAV'; b.setAttribute('aria-pressed', 'false');
+      const n = parts.reduce((a, p) => a + p.length, 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+      const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+      v.setUint16(22, 2, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
+      w(36, 'data'); v.setUint32(40, n * 2, true);
+      let o = 44; for (const p of parts) for (let i = 0; i < p.length; i++, o += 2) v.setInt16(o, Math.round(p[i] * vol), true);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+      a.download = `sixfold-${codeText(get(5))}.wav`; a.click();
+      $('caption').textContent = `Saved ${a.download}`;
+    });
+    addEventListener('hashchange', () => { if (loadFromHash()) caption(true); });
+    addEventListener('pagehide', storeSave);
+  }
+
+  /* ------------------------------------------------------------------ the loop */
+  let lastDraw = 0, lastSlow = 0, lastFlakeKey = '';
+  function frame(now) {
+    pump();
+    const growing = get(6), playing = get(0);
+    const key = `${get(5)}|${growing ? get(7) : -1}|${playing ? get(1) : -1}`;
+    const due = now - lastDraw > (growing ? (reduceMotion ? 1e9 : 90) : 60);
+    if (key !== lastFlakeKey && due) {
+      lastFlakeKey = key; lastDraw = now;
+      drawFlake();
+      drawScreen();
+    }
+    if (growing !== lastGrowing) { lastGrowing = growing; caption(true); if (!growing) { drawFlake(); thumbFor(get(5)); } }
+    if (get(5) !== lastCode && !growing) { lastCode = get(5); drawGallery(); }
+    if (now - lastSlow > 400) {
+      lastSlow = now;
+      facts(); syncSliders(); drawScreen();
+      const pk = get(19); $('meter').firstChild.style.width = `${Math.min(100, pk / 327.67)}%`;
+      storeSave();
+    }
+    requestAnimationFrame(frame);
+  }
+  setInterval(pump, 20);                           // keeps the queue fed when frames are slow
+
+  async function boot() {
+    const src = window.SIXFOLD_WASM_B64
+      ? Uint8Array.from(atob(window.SIXFOLD_WASM_B64), (c) => c.charCodeAt(0))
+      : await (await fetch('sixfold.wasm')).arrayBuffer();
+    const { instance } = await WebAssembly.instantiate(src, {});
+    ex = instance.exports;
+    ex.wasm_init();
+    storeLoad();
+    if (reduceMotion && !localStorage.getItem(STORE_KEY)) knobSet(PG.GLOBAL, 3, 0);
+    loadFromHash();
+    buildGeo(); padBackground(); drawPad();
+    buildPedals(); buildDeep(); wire(); drawGallery(); facts(); syncSliders(); caption(true);
+    requestAnimationFrame(frame);
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  boot().catch((e) => { $('caption').textContent = `The studio could not start: ${e.message}`; console.error(e); });
+})();

@@ -1,0 +1,40 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# SIXFOLD's own checks, no hardware and no JieLi toolchain needed (CI runs this on every push):
+#   the app builds and runs on the host for both boards, every flake grows and composes, every form renders a
+#   song that is never silent, never clips and sits at a sensible loudness, FM-1 Live framing, and the browser build.
+# Needs cc, python3 with numpy and Pillow; clang + wasm-ld and node for the browser part (skipped without them).
+set -e
+cd "$(dirname "$0")/.."
+OUT=build/host
+mkdir -p "$OUT"
+F="-O2 -Wall -Werror -Wno-unused-function -DDINGHY_HOST -DAPP_VER=\"dev\" -Ifirmware/hal -Ifirmware/src -Ifirmware/gen"
+fail=0
+run() { echo "== $1"; shift; if "$@"; then echo "   ok"; else echo "   FAILED"; fail=1; fi; }
+
+run "the FM-1 app on the host: grows a flake, plays it, draws the screens" sh tests/run_host.sh tests/scripts/song.txt
+run "the SMK-37 build on the host" env BOARD=smk37 sh tests/run_host.sh
+cc -Wall -o "$OUT/test_fm1_live" tests/test_fm1_live.c
+run "FM-1 Live: screen reader, big screen, key lights, panel framing" "$OUT/test_fm1_live"
+
+cc $F -o "$OUT/sf_lab" tests/sf_lab.c -lm
+run "2,178 flakes across the Habit Pad: every one grows, finishes and composes" "$OUT/sf_lab" flakes
+
+# one song per form, each in a different key and weather, with its own preset
+for f in 0 1 2 3 4 5; do
+    code=$(printf %08x $(( (f << 29) | (((f * 5 + 2) % 12) << 25) | (((f * 7 + 4) % 32) << 20) | (((f * 11 + 9) % 32) << 15) | (f * 4099 + 777) )))
+    "$OUT/sf_lab" song "$code" "$f" 75 "$OUT/form$f.wav" > "$OUT/form$f.txt"
+    run "form $f ($(sed -n 's/^form \([A-Z ]*\) key.*/\1/p' "$OUT/form$f.txt")): no clips, no silence, loudness in range" \
+        python3 tests/sf_analyze.py "$OUT/form$f.wav" --check
+done
+"$OUT/sf_lab" quiet 0 "$OUT/quiet.wav" > /dev/null
+run "stopped: the instrument is silent (no hum, no DC, no drips above -60 dBFS)" python3 tests/sf_analyze.py "$OUT/quiet.wav" --quiet
+
+if command -v clang > /dev/null && command -v node > /dev/null; then
+    sh web/build_wasm.sh > /dev/null
+    run "the browser build: no imports, grows a flake and plays it" node tests/wasm_smoke.mjs web/sixfold.wasm
+else
+    echo "== the browser build: skipped (no clang or node)"
+fi
+
+[ $fail = 0 ] && echo "ALL SIXFOLD CHECKS PASSED" || { echo "SOME CHECKS FAILED"; exit 1; }

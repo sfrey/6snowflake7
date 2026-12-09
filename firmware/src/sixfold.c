@@ -1,0 +1,946 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* SIXFOLD: a snowflake-growth synthesizer and song machine for the M-VAVE FM-1.
+ * Built on the Dinghy / Felucca / SLOOP platform (Leo Kuroshita, isod89, zvenson) and GAZE-1's FM-1 Live support.
+ *
+ * Every sound grows like a crystal (sf_dsp.h); every song grows a real snowflake and plays it as its score
+ * (sf_grow.h, sf_song.h); the screen is the microscope slide where you watch it grow (sf_ui.h).
+ *
+ * Rules of the road: integers only, no float, no 64-bit division (docs/RULES.md). */
+
+#define APP_NAME "SIXFOLD"
+static void app_idle(void);
+#define LCD_IDLE app_idle
+#define CV_MAX (240u * 60u)
+#include "platform.c"
+#if BOARD_SMK37
+#include "smk_wheel.h"
+#endif
+
+#if defined(DINGHY_WASM) || defined(DINGHY_HOST)
+#define SF_POOL
+#else
+#define SF_POOL __attribute__((section(".pool")))
+#endif
+#include "sf_dsp.h"
+#include "sf_grow.h"
+#include "sf_song.h"
+#include "sf_presets.h"
+#include "sf_ui.h"
+
+/* ------------------------------------------------------------------------------------------------ state */
+
+enum { PG_HOME, PG_HABIT, PG_W1, PG_W2, PG_VOICE, PG_ENV, PG_SHIM, PG_SONG, PG_MIX, PG_GALLERY, PG_ARP, PG_GLOBAL, PG_COUNT };
+static const char *const SF_PAGE_NAMES[PG_COUNT] = {
+    "FLAKE", "HABIT PAD", "WEATHER I", "WEATHER II", "VOICE", "ENVELOPE", "SHIMMER", "SONG", "MIX", "GALLERY", "FLURRY ARP", "GLOBAL"};
+
+#define SF_NGAL 8u
+typedef struct {
+    uint8_t version, preset, midi_ch, form;
+    int8_t oct;
+    uint8_t key_over, bpm_over, kit_over;
+    uint8_t choir, evolve, motion, gal_sel;
+    uint8_t arp_on, arp_rate, arp_shape, arp_oct;
+    uint32_t code;
+    uint32_t gallery[SF_NGAL];
+    sf_patch_t patch;
+} sf_store_t;
+#define SF_STORE_VERSION 3u
+
+static sf_store_t g;                            /* what survives a power-off */
+static sf_patch_t *const gp = &g.patch;
+static uint8_t g_page, g_dirty, g_touched = 255, g_save_pending, g_growing, g_grow_play, g_grow_draw;
+static uint32_t g_grow_code, g_toast_ms, g_flash_dirty_ms;
+static char g_toast[40];
+static uint32_t g_rng = 0x2545F491u;
+static uint32_t g_idle_ok;
+static int32_t g_drawn_arm = -2, g_drawn_rad = -2;
+static uint32_t g_drawn_played;
+enum { D_BAR = 1, D_MAIN = 2, D_KNOBS = 4, D_ALL = 7 };
+
+static uint32_t sf_rand_m(void)
+{
+    uint32_t x = g_rng;
+    x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+    g_rng = x;
+    return x;
+}
+
+static void sf_toast(const char *s)
+{
+    g_toast[0] = 0;
+    sf_cat(g_toast, s, sizeof g_toast);
+    g_toast_ms = fm1_ms ? fm1_ms : 1u;
+    g_dirty |= D_BAR;
+#ifdef FM1_LIVE_SUPPORT
+    fm1_live_sr_say(1u, s);
+#endif
+}
+
+/* ------------------------------------------------------------------------------------------------ knobs */
+
+enum { K_PCT, K_TEMP, K_HABIT, K_FORM, K_BPM, K_KEY, K_KIT, K_ONOFF, K_MIDI, K_RATE, K_SHAPE, K_OCTS, K_SLOT, K_NONE };
+typedef struct { const char *lbl; uint8_t kind; uint8_t *p; } sf_knob_t;
+static const sf_knob_t SF_KNOBS[PG_COUNT][4] = {
+    {{"TEMP", K_TEMP, &g.patch.temp}, {"HUMID", K_PCT, &g.patch.humid}, {"GROW", K_PCT, &g.patch.grow}, {"SNOW", K_PCT, &g.patch.snow}},
+    {{"TEMP", K_TEMP, &g.patch.temp}, {"HUMID", K_PCT, &g.patch.humid}, {"GROW", K_PCT, &g.patch.grow}, {"SNOW", K_PCT, &g.patch.snow}},
+    {{"RIME", K_PCT, &g.patch.rime}, {"HEXAD", K_PCT, &g.patch.hexad}, {"KOCH", K_PCT, &g.patch.koch}, {"LAKE", K_PCT, &g.patch.lake}},
+    {{"SNOW", K_PCT, &g.patch.snow}, {"CAVE", K_PCT, &g.patch.cave}, {"WIND", K_PCT, &g.patch.wind}, {"DECAY", K_PCT, &g.patch.decay}},
+    {{"LEAD", K_HABIT, &g.patch.hb_lead}, {"PAD", K_HABIT, &g.patch.hb_pad}, {"SPARK", K_HABIT, &g.patch.hb_spark}, {"BASS", K_HABIT, &g.patch.hb_bass}},
+    {{"ATK", K_PCT, &g.patch.atk}, {"DEC", K_PCT, &g.patch.dec}, {"SUS", K_PCT, &g.patch.sus}, {"REL", K_PCT, &g.patch.rel}},
+    {{"VIB", K_PCT, &g.patch.vib}, {"RATE", K_PCT, &g.patch.vib_rate}, {"SPIN", K_PCT, &g.patch.spin}, {"TWINK", K_PCT, &g.patch.twinkle}},
+    {{"FORM", K_FORM, &g.form}, {"BPM", K_BPM, &g.bpm_over}, {"KEY", K_KEY, &g.key_over}, {"KIT", K_KIT, &g.kit_over}},
+    {{"LEAD", K_PCT, &g.patch.lvl_lead}, {"PAD", K_PCT, &g.patch.lvl_pad}, {"BASS", K_PCT, &g.patch.lvl_bass}, {"DRUMS", K_PCT, &g.patch.lvl_drum}},
+    {{"SLOT", K_SLOT, &g.gal_sel}, {"", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},
+    {{"ARP", K_ONOFF, &g.arp_on}, {"RATE", K_RATE, &g.arp_rate}, {"SHAPE", K_SHAPE, &g.arp_shape}, {"OCTS", K_OCTS, &g.arp_oct}},
+    {{"MIDI", K_MIDI, &g.midi_ch}, {"CHOIR", K_PCT, &g.choir}, {"EVOLVE", K_ONOFF, &g.evolve}, {"MOTION", K_ONOFF, &g.motion}},
+};
+
+static uint32_t sf_kind_max(uint32_t kind)
+{
+    switch (kind) {
+    case K_HABIT: return HB_COUNT - 1u;
+    case K_FORM: return FM_COUNT - 1u;
+    case K_BPM: return 160u;
+    case K_KEY: return 12u;
+    case K_KIT: return KIT_COUNT;
+    case K_ONOFF: return 1u;
+    case K_MIDI: return 16u;
+    case K_RATE: return 3u;
+    case K_SHAPE: return 2u;
+    case K_OCTS: return 2u;
+    case K_SLOT: return SF_NGAL - 1u;
+    case K_NONE: return 0u;
+    default: return 127u;
+    }
+}
+
+static void sf_knob_text(uint32_t kind, uint32_t v, char *s)
+{
+    static const char *const RATE[4] = {"1/4", "1/8", "1/16", "3/16"};
+    static const char *const SHAPE[3] = {"UP", "DOWN", "KOCH"};
+    s[0] = 0;
+    switch (kind) {
+    case K_TEMP: { uint32_t c = (v / 4u) * 30u / 31u; s[0] = '-'; sf_utoa(s + 1, c); sf_cat(s, "C", 12); if (!c) { s[0] = '0'; s[1] = 'C'; s[2] = 0; } break; }
+    case K_HABIT: sf_cat(s, SF_HABITS[v % HB_COUNT].abbr, 12); break;
+    case K_FORM: sf_cat(s, SF_FORMS[v % FM_COUNT].abbr, 12); break;
+    case K_BPM: if (v < 40u) sf_cat(s, "AUTO", 12); else sf_utoa(s, v); break;
+    case K_KEY: if (!v) sf_cat(s, "AUTO", 12); else sf_cat(s, SF_NOTE_NAMES[(v - 1u) % 12u], 12); break;
+    case K_KIT: if (!v) sf_cat(s, "AUTO", 12); else sf_cat(s, SF_KITS[(v - 1u) % KIT_COUNT].abbr, 12); break;
+    case K_ONOFF: sf_cat(s, v ? "ON" : "OFF", 12); break;
+    case K_MIDI: if (!v) sf_cat(s, "OMNI", 12); else sf_utoa(s, v); break;
+    case K_RATE: sf_cat(s, RATE[v & 3u], 12); break;
+    case K_SHAPE: sf_cat(s, SHAPE[v % 3u], 12); break;
+    case K_OCTS: sf_utoa(s, v + 1u); break;
+    case K_SLOT: sf_utoa(s, v + 1u); break;
+    case K_NONE: break;
+    default: sf_utoa(s, (v * 100u + 63u) / 127u); break;
+    }
+}
+
+/* ------------------------------------------------------------------------------------------------ songs */
+
+static uint32_t sf_t32(void) { return gp->temp >> 2; }
+static uint32_t sf_h32(void) { return gp->humid >> 2; }
+
+/* grow a flake for a code; when it is grown, compose and (maybe) play */
+static void sf_grow_code(uint32_t code, uint32_t play)
+{
+    int32_t a, b, c;
+    sf_growth_params(SF_CODE_TEMP(code), SF_CODE_HUMID(code), SF_CODE_SEED(code), &a, &b, &c);
+    sf_grow_begin(a, b, c);
+    g_growing = 1;
+    g_grow_play = (uint8_t)play;
+    g_grow_code = code;
+    g_dirty |= D_MAIN | D_BAR;
+}
+
+static void sf_new_flake(uint32_t play)
+{
+    uint32_t key = g.key_over ? (uint32_t)g.key_over - 1u : sf_rand_m() % 12u;
+    uint32_t code = sf_code_make(g.form, key, sf_t32(), sf_h32(), sf_rand_m() & 0x7FFFu);
+    sf_grow_code(code, play);
+}
+
+/* the same flake, another form or key: compose again, no growing */
+static void sf_recompose(uint32_t code, int32_t play)
+{
+    if (sf_seq_req) return;                      /* (the audio has not taken the last one yet) */
+    sf_compose(&sf_scores[sf_seq_cur ^ 1u], code, &sf_flake);
+    g.code = code;
+    sf_seq_req = play ? 1u : 4u;
+    g_dirty |= D_ALL;
+}
+
+static void sf_apply_params(void)
+{
+    sf_params_t *p = (sf_params_t *)&sf_p;
+    p->temp = gp->temp; p->humid = gp->humid; p->grow = gp->grow;
+    p->rime = gp->rime; p->hexad = gp->hexad; p->koch = gp->koch; p->lake = gp->lake;
+    p->snow = gp->snow; p->cave = gp->cave; p->wind = gp->wind; p->decay = gp->decay;
+    p->atk = gp->atk; p->dec = gp->dec; p->sus = gp->sus; p->rel = gp->rel;
+    p->vib = gp->vib; p->vib_rate = gp->vib_rate; p->spin = gp->spin; p->twinkle = gp->twinkle;
+    p->lvl_lead = gp->lvl_lead; p->lvl_pad = gp->lvl_pad; p->lvl_bass = gp->lvl_bass; p->lvl_drum = gp->lvl_drum;
+    p->lvl_choir = g.choir;
+    p->live_habit = gp->hb_lead;
+    sf_hb[0] = gp->hb_lead; sf_hb[1] = gp->hb_pad; sf_hb[2] = gp->hb_spark; sf_hb[3] = gp->hb_bass;
+    sf_bpm_over = g.bpm_over >= 40u ? g.bpm_over : 0u;
+    sf_kit_over = g.kit_over;
+    sf_arp_on = g.arp_on; sf_arp_rate = g.arp_rate; sf_arp_shape = g.arp_shape; sf_arp_oct = g.arp_oct;
+}
+
+static void sf_load_preset(uint32_t i)
+{
+    g.preset = (uint8_t)(i % SF_NPRESETS);
+    g.patch = SF_PRESETS[g.preset];
+    g_dirty |= D_ALL;
+}
+
+static void sf_defaults(void)
+{
+    uint32_t i;
+    g.version = SF_STORE_VERSION;
+    g.midi_ch = 0;
+    g.oct = 0;
+    g.form = FM_LULLABY;
+    g.key_over = g.bpm_over = g.kit_over = 0;
+    g.choir = 80;
+    g.evolve = 1;
+    g.motion = 1;
+    g.gal_sel = 0;
+    g.arp_on = 0; g.arp_rate = 2; g.arp_shape = 0; g.arp_oct = 1;
+    g.code = 0;
+    for (i = 0; i < SF_NGAL; i++) g.gallery[i] = 0;
+    sf_load_preset(0);
+}
+
+static void sf_save_flash(void)
+{
+    g.version = SF_STORE_VERSION;
+    settings_save(&g, sizeof g);
+    g_save_pending = 0;
+    sf_toast("SAVED TO FLASH");
+}
+
+/* ------------------------------------------------------------------------------------------------ drawing */
+
+static void sf_draw_main(void)
+{
+    if (g_page == PG_HABIT) {
+        sf_draw_habit(sf_t32(), sf_h32());
+        return;
+    }
+    if (g_page == PG_GALLERY) {
+        uint32_t i;
+        for (i = 0; i < 3u; i++) {
+            uint32_t y0 = SF_FY0 + i * 60u, j;
+            cv_begin(240, i == 2u ? 58u : 60u, C_BG);
+            for (j = 0; j < SF_NGAL; j++) {
+                int32_t y = 4 + (int32_t)j * 22 - (int32_t)i * 60;
+                char s[32] = "", t[12];
+                uint16_t c = j == g.gal_sel ? C_AMBER : C_ICE;
+                if (y < -18 || y > 60) continue;
+                sf_utoa(s, j + 1u);
+                sf_cat(s, "  ", sizeof s);
+                if (g.gallery[j]) {
+                    sf_cat(s, SF_FORMS[SF_CODE_FORM(g.gallery[j])].abbr, sizeof s);
+                    sf_cat(s, "  ", sizeof s);
+                    sf_code_text(g.gallery[j], t);
+                    sf_cat(s, t, sizeof s);
+                } else {
+                    sf_cat(s, "- empty -", sizeof s);
+                    c = j == g.gal_sel ? C_AMBER : C_SLATE;
+                }
+                cv_text(24, y, &FONT_S, s, c);
+            }
+            cv_blit(0, y0);
+        }
+        return;
+    }
+    if (g_growing) {
+        sf_draw_flake(sf_flake.step, -1, 0, 0);
+        return;
+    }
+    if (sf_seq_playing) {
+        const sf_score_t *sc = &sf_scores[sf_seq_cur];
+        uint32_t st = sf_seq_step, spsec = (uint32_t)sc->bars * 16u, sec = st / spsec, in = st % spsec, played = 0, k;
+        int32_t rad = (int32_t)((in * (sf_flake.maxd + 1u)) / spsec);
+        if (!g.motion) rad = SF_GR;
+        for (k = 0; k < sec; k++) played |= 1u << k;
+        sf_draw_flake(0xFFFFu, (int32_t)sec, rad, played);
+        g_drawn_arm = (int32_t)sec;
+        g_drawn_rad = rad;
+        g_drawn_played = played;
+    } else {
+        sf_draw_flake(0xFFFFu, -1, 0, 0);
+        g_drawn_arm = -1;
+    }
+}
+
+static void sf_draw_top(void)
+{
+    char right[32] = "";
+    if (g_toast_ms) {
+        sf_draw_bar(g_toast, "", C_AMBER);
+        return;
+    }
+    if (g_growing) sf_cat(right, "GROWING...", sizeof right);
+    else if (sf_seq_playing) {
+        const sf_score_t *sc = &sf_scores[sf_seq_cur];
+        uint32_t sec = sf_seq_step / ((uint32_t)sc->bars * 16u);
+        char n[4];
+        if (sec > 5u) sec = 5u;
+        sf_cat(right, SF_SEC_NAMES[sec], sizeof right);
+        sf_cat(right, " ", sizeof right);
+        sf_utoa(n, sec + 1u);
+        sf_cat(right, n, sizeof right);
+        sf_cat(right, "/6", sizeof right);
+    } else if (g.code) {
+        char t[12];
+        sf_code_text(g.code, t);
+        sf_cat(right, t, sizeof right);
+    }
+    if (g_page == PG_HOME && !g_growing && !sf_seq_playing) {
+        char left[24] = "";
+        sf_cat(left, SF_FORMS[g.form].name, sizeof left);
+        sf_draw_bar(left, right, C_ICE);
+        return;
+    }
+    sf_draw_bar(SF_PAGE_NAMES[g_page], right, C_ICE);
+}
+
+static void sf_draw_bottom(void)
+{
+    const char *lbl[4];
+    char val[4][12];
+    uint32_t k;
+    for (k = 0; k < 4u; k++) {
+        const sf_knob_t *kn = &SF_KNOBS[g_page][k];
+        lbl[k] = kn->lbl;
+        val[k][0] = 0;
+        if (kn->p) sf_knob_text(kn->kind, *kn->p, val[k]);
+    }
+    if (g_page == PG_GALLERY) {
+        lbl[1] = "PLAY"; sf_cat(val[1], "GROW", 12);
+        lbl[2] = "REC"; sf_cat(val[2], "KEEP", 12);
+        lbl[3] = "";
+    }
+    sf_draw_knobs(lbl, val, (int32_t)(g_touched < 4u ? g_touched : 255u));
+}
+
+/* a sentence for the screen reader and the browser's live caption */
+static void sf_describe(char *s, uint32_t cap)
+{
+    const sf_score_t *sc = &sf_scores[sf_seq_cur];
+    s[0] = 0;
+    sf_cat(s, SF_FORMS[sc->form].name, cap);
+    if (sf_seq_playing) {
+        uint32_t sec = sf_seq_step / ((uint32_t)sc->bars * 16u);
+        char n[4];
+        if (sec > 5u) sec = 5u;
+        sf_cat(s, ", arm ", cap);
+        sf_utoa(n, sec + 1u);
+        sf_cat(s, n, cap);
+        sf_cat(s, " of 6, ", cap);
+        sf_cat(s, SF_SEC_NAMES[sec], cap);
+    } else {
+        sf_cat(s, ", stopped", cap);
+    }
+    sf_cat(s, ", ", cap);
+    sf_cat(s, SF_HABITS[gp->hb_lead % HB_COUNT].name, cap);
+    sf_cat(s, ", ", cap);
+    sf_cat(s, SF_NOTE_NAMES[sc->key % 12u], cap);
+    sf_cat(s, " ", cap);
+    sf_cat(s, SF_MODE_NAMES[sc->mode % MD_COUNT], cap);
+}
+
+/* ------------------------------------------------------------------------------------------------ MIDI */
+
+static void sf_midi_in(void)
+{
+    uint8_t st, d1, d2;
+    while (midi_get(&st, &d1, &d2)) {
+        uint32_t ty = st & 0xF0u;
+        if (st >= 0xF8u) continue;
+        if (g.midi_ch && (st & 15u) != (uint32_t)g.midi_ch - 1u) continue;
+        if (ty == 0x90u && d2) sf_live_note(1, d1, d2);
+        else if (ty == 0x80u || ty == 0x90u) sf_live_note(0, d1, 0);
+        else if (ty == 0xB0u) {
+            if (d1 == 1u) { gp->humid = d2; g_dirty |= D_KNOBS; }
+            else if (d1 == 74u) { gp->temp = d2; g_dirty |= D_KNOBS; }
+            else if (d1 == 71u) { gp->snow = d2; g_dirty |= D_KNOBS; }
+            else if (d1 == 66u) ((sf_params_t *)&sf_p)->freeze = d2 >= 64u;
+            else if (d1 == 123u) sf_release_layer(LY_LIVE);
+        }
+    }
+}
+static void app_idle(void)
+{
+    if (g_idle_ok) sf_midi_in();
+}
+
+/* ------------------------------------------------------------------------------------------------ the loop */
+
+static uint8_t g_held[27];
+static uint32_t g_prev_keys, g_sel_used, g_oct_up_ms;
+static uint8_t g_oct_up_held, g_oct_up_fired;
+
+static void sf_app_init(void)
+{
+    uint32_t i;
+    sf_grow_init();
+    sf_ui_layout();
+    sf_fx_init();
+    for (i = 0; i < SF_NV; i++) sf_v[i].stage = ST_OFF;
+    if (settings_load(&g, sizeof g) != 0 || g.version != SF_STORE_VERSION || g.form >= FM_COUNT)
+        sf_defaults();
+    if (g.oct < -2 || g.oct > 2) g.oct = 0;
+    sf_apply_params();
+#if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
+    g_rng ^= fm1_ticks();
+#endif
+#if BOARD_SMK37
+    smk_pad_events = 1;
+#endif
+#if !defined(DINGHY_WASM)
+    {   /* the splash: a crystal nucleates (any key or button skips it) */
+        uint32_t f;
+        for (f = 0; f < 16u; f++) {
+            uint32_t t0 = fm1_ms;
+            sf_draw_splash_frame(f);
+            while (fm1_ms - t0 < 70u) {
+                platform_poll();
+                if (fm1_in.notes || fm1_in.buttons) break;
+            }
+            if (fm1_in.notes || fm1_in.buttons) break;
+        }
+    }
+#endif
+    lcd_fill(0, 0, 240, 240, C_BG);
+    /* the flake we left off with (or a first one), grown again, not played */
+    if (g.code) sf_grow_code(g.code, 0);
+    else sf_new_flake(0);
+    g_dirty = D_ALL;
+}
+
+static void sf_turn_knob(uint32_t k, int32_t d)
+{
+    const sf_knob_t *kn = &SF_KNOBS[g_page][k];
+    int32_t v, mx;
+    if (!kn->p) return;
+    mx = (int32_t)sf_kind_max(kn->kind);
+    v = (int32_t)*kn->p;
+    if (kn->kind == K_BPM && v < 40) v = 39;
+    v += d * (mx == 127 ? 3 : 1);
+    if (kn->kind == K_BPM) { if (v < 40) v = 0; else if (v > 160) v = 160; }
+    else v = sf_clamp(v, 0, mx);
+    if ((uint8_t)v == *kn->p) return;
+    *kn->p = (uint8_t)v;
+    g_touched = (uint8_t)k;
+    g_dirty |= D_KNOBS;
+    g_flash_dirty_ms = fm1_ms;
+    if (g_page == PG_HABIT && k < 2u) g_dirty |= D_MAIN;
+    if (g_page == PG_GALLERY) g_dirty |= D_MAIN;
+    if (kn->kind == K_FORM || kn->kind == K_KEY) {
+        uint32_t code = g.code;
+        uint32_t key = g.key_over ? (uint32_t)g.key_over - 1u : SF_CODE_KEY(code);
+        code = sf_code_make(g.form, key, SF_CODE_TEMP(code), SF_CODE_HUMID(code), SF_CODE_SEED(code));
+        if (!g_growing) sf_recompose(code, sf_seq_playing);
+    }
+#ifdef FM1_LIVE_SUPPORT
+    {
+        char val[12];
+        sf_knob_text(kn->kind, *kn->p, val);
+        fm1_live_sr_knob(kn->lbl, val, fm1_ms);
+    }
+#endif
+}
+
+static void sf_perf_key(uint32_t k, uint32_t down)
+{
+    sf_params_t *p = (sf_params_t *)&sf_p;
+    switch (k) {
+    case 0: if (down) { p->freeze ^= 1u; sf_toast(p->freeze ? "PERMAFROST: FROZEN" : "PERMAFROST: THAWED"); } break;
+    case 1: p->thaw = (uint8_t)down; if (down) sf_toast("THAW"); break;
+    case 2: sf_flurry_hold = (uint8_t)down; if (down) sf_toast("FLURRY"); break;
+    case 3: if (down) { sf_aval_req = 1; sf_toast("AVALANCHE!"); } break;
+    case 4: p->gust = (uint8_t)down; if (down) sf_toast("WHITEOUT GUST"); break;
+    case 5: p->hush = (uint8_t)down; if (down) sf_toast("HUSH: DRUMS OUT"); break;
+    default: break;
+    }
+}
+
+static void sf_app_step(void)
+{
+    uint32_t keys, down, up, b, rel, k, now = fm1_ms;
+    uint32_t out_ch = g.midi_ch ? (uint32_t)g.midi_ch - 1u : 0u;
+    uint32_t base = (uint32_t)(53 + 12 * (int32_t)g.oct);
+    uint32_t sel = 0;
+    int32_t e;
+
+    /* 1) the keys: notes, or with SEL held the six moves and the key */
+    keys = fm1_in.notes;
+#ifdef FM1_LIVE_SUPPORT
+    keys |= g_live.rem_keys;
+    sel = ((fm1_in.buttons | g_live.rem_btns) >> BTN_SEL) & 1u;
+#else
+    sel = (fm1_in.buttons >> BTN_SEL) & 1u;
+#endif
+    down = (keys & ~g_prev_keys) | fm1_input_note_edges();
+    up = (g_prev_keys & ~keys) | (down & ~keys);
+    g_prev_keys = keys;
+    for (k = 0; k < 27u; k++) {
+#if BOARD_SMK37
+        uint32_t vel = fm1_in.key_vel[SMK_KEY_F3 + k];
+#else
+        uint32_t vel = 100u;
+#endif
+        if (down >> k & 1u) {
+            if (sel) {
+                g_sel_used = 1;
+                if (k < 6u) sf_perf_key(k, 1);
+                else if (k >= 7u && k < 19u) {
+                    g.key_over = (uint8_t)((53u + k) % 12u + 1u);
+                    if (!g_growing)
+                        sf_recompose(sf_code_make(g.form, g.key_over - 1u, SF_CODE_TEMP(g.code), SF_CODE_HUMID(g.code), SF_CODE_SEED(g.code)), sf_seq_playing);
+                    sf_toast("KEY CHANGED");
+                }
+                g_held[k] = 0;
+            } else {
+                g_held[k] = (uint8_t)(base + k);
+                sf_live_note(1, g_held[k], vel);
+                midi_send(0x90u | out_ch, g_held[k], vel);
+            }
+        }
+        if (up >> k & 1u) {
+            if (k < 6u) sf_perf_key(k, 0);
+            if (g_held[k]) {
+                sf_live_note(0, g_held[k], 0);
+                midi_send(0x80u | out_ch, g_held[k], 0);
+                g_held[k] = 0;
+            }
+        }
+    }
+
+    /* 2) the buttons */
+    b = fm1_input_edges(&rel);
+#ifdef FM1_LIVE_SUPPORT
+    {
+        uint16_t rr = 0;
+        b |= fm1_live_take_btn_edges(&rr);
+        rel |= rr;
+    }
+#endif
+    if (b & (1u << BTN_SEL)) g_sel_used = 0;
+    if ((rel & (1u << BTN_SEL)) && !g_sel_used) {   /* SEL tapped: a lab note about the flake */
+        char s[40] = "";
+        char n[8];
+        sf_cat(s, SF_NAKAYA_NAMES[sf_nakaya(SF_CODE_TEMP(g.code), SF_CODE_HUMID(g.code))], sizeof s);
+        sf_cat(s, " -", sizeof s);
+        sf_utoa(n, SF_CODE_TEMP(g.code) * 30u / 31u);
+        sf_cat(s, n, sizeof s);
+        sf_cat(s, "C ", sizeof s);
+        sf_utoa(n, sf_flake.density);
+        sf_cat(s, n, sizeof s);
+        sf_cat(s, "% ICE", sizeof s);
+        sf_toast(s);
+    }
+    if (b & (1u << BTN_OCT_DOWN)) { if (g.oct > -2) g.oct--; sf_toast(g.oct < 0 ? "OCTAVE DOWN" : "OCTAVE"); }
+    if (b & (1u << BTN_OCT_UP)) { g_oct_up_ms = now; g_oct_up_held = 1; g_oct_up_fired = 0; }
+    if (g_oct_up_held && ((fm1_in.buttons >> BTN_OCT_UP) & 1u) && !g_oct_up_fired && now - g_oct_up_ms >= 450u) {
+        g_oct_up_fired = 1;
+        sf_new_flake(1);
+        sf_toast("A NEW FLAKE GROWS");
+    }
+    if (rel & (1u << BTN_OCT_UP)) {
+        if (!g_oct_up_fired && g.oct < 2) { g.oct++; sf_toast("OCTAVE UP"); }
+        g_oct_up_held = 0;
+    }
+    {
+        uint32_t pg = g_page;
+        if (b & (1u << BTN_HOME)) pg = g_page == PG_HOME ? PG_HABIT : PG_HOME;
+        if (b & (1u << BTN_FX)) pg = g_page == PG_W1 ? PG_W2 : PG_W1;
+        if (b & (1u << BTN_EDIT)) pg = PG_VOICE;
+        if (b & (1u << BTN_ENV)) pg = PG_ENV;
+        if (b & (1u << BTN_LFO)) pg = PG_SHIM;
+        if (b & (1u << BTN_SEQ)) pg = g_page == PG_SONG ? PG_MIX : g_page == PG_MIX ? PG_GALLERY : PG_SONG;
+        if (b & (1u << BTN_ARP)) pg = PG_ARP;
+        if (b & (1u << BTN_GLO)) pg = PG_GLOBAL;
+        if (pg != g_page) {
+            uint32_t was_main = g_page == PG_HABIT || g_page == PG_GALLERY, is_main = pg == PG_HABIT || pg == PG_GALLERY;
+            g_page = (uint8_t)pg;
+            g_touched = 255;
+            g_dirty |= D_BAR | D_KNOBS | ((was_main || is_main) ? D_MAIN : 0u);
+#ifdef FM1_LIVE_SUPPORT
+            fm1_live_sr_say(1u, SF_PAGE_NAMES[g_page]);
+#endif
+        }
+    }
+    if (b & (1u << BTN_PLAY)) {
+        if (g_page == PG_GALLERY && g.gallery[g.gal_sel]) {
+            sf_grow_code(g.gallery[g.gal_sel], 1);
+            sf_toast("GROWING FROM THE GALLERY");
+        } else if (sf_seq_playing) {
+            sf_seq_req = 2;
+        } else if (!g_growing && !sf_seq_req) {
+            sf_seq_req = 3;
+        }
+        g_dirty |= D_ALL;
+    }
+    if (b & (1u << BTN_REC)) {
+        uint32_t slot = g.gal_sel;
+        if (g_page != PG_GALLERY) {
+            for (slot = 0; slot < SF_NGAL && g.gallery[slot]; slot++) {}
+            if (slot == SF_NGAL) slot = g.gal_sel;
+        }
+        if (g.code) {
+            char s[32] = "KEPT AS FLAKE ";
+            char n[4];
+            g.gallery[slot] = g.code;
+            g.gal_sel = (uint8_t)slot;
+            sf_utoa(n, slot + 1u);
+            sf_cat(s, n, sizeof s);
+            sf_toast(s);
+            g_flash_dirty_ms = now;
+            if (g_page == PG_GALLERY) g_dirty |= D_MAIN;
+        }
+    }
+    if (b & (1u << BTN_SAVE)) {
+        if (sf_seq_playing) { g_save_pending = 1; sf_toast("WILL SAVE ON STOP"); }
+        else sf_save_flash();
+    }
+
+    /* 3) the encoders */
+    if ((e = fm1_enc_take(ENC_PRESETS)
+#ifdef FM1_LIVE_SUPPORT
+                + fm1_live_take_enc(6u)
+#endif
+         ) != 0) {
+        sf_load_preset((uint32_t)((int32_t)g.preset + e + (int32_t)SF_NPRESETS * 4) % SF_NPRESETS);
+        sf_toast(gp->name);
+    }
+    if ((e = fm1_enc_take(ENC_SELECT)
+#ifdef FM1_LIVE_SUPPORT
+                + fm1_live_take_enc(0u)
+#endif
+         ) != 0) {
+        g.form = (uint8_t)((uint32_t)((int32_t)g.form + e + FM_COUNT * 4) % FM_COUNT);
+        if (!g_growing)
+            sf_recompose(sf_code_make(g.form, SF_CODE_KEY(g.code), SF_CODE_TEMP(g.code), SF_CODE_HUMID(g.code), SF_CODE_SEED(g.code)), sf_seq_playing);
+        sf_toast(SF_FORMS[g.form].name);
+    }
+    if ((e = fm1_enc_take(ENC_ALGORITHM)
+#ifdef FM1_LIVE_SUPPORT
+                + fm1_live_take_enc(1u)
+#endif
+         ) != 0) {
+        gp->hb_lead = (uint8_t)((uint32_t)((int32_t)gp->hb_lead + e + HB_COUNT * 4) % HB_COUNT);
+        sf_toast(SF_HABITS[gp->hb_lead].name);
+        g_dirty |= D_KNOBS;
+    }
+    for (k = 0; k < 4u; k++)
+        if ((e = fm1_enc_take(ENC_KNOB1 + k)
+#ifdef FM1_LIVE_SUPPORT
+                    + fm1_live_take_enc((uint8_t)(2u + k))
+#endif
+             ) != 0)
+            sf_turn_knob(k, e);
+
+    sf_midi_in();
+    sf_apply_params();
+
+    /* 4) growing, composing, the song's end */
+    if (g_growing) {
+        uint32_t done = (uint32_t)sf_grow_steps(g.motion ? 6u : 60u);
+        if (done) {
+            if (!sf_seq_req) {
+                g_growing = 0;
+                sf_compose(&sf_scores[sf_seq_cur ^ 1u], g_grow_code, &sf_flake);
+                g.code = g_grow_code;
+                g.form = (uint8_t)SF_CODE_FORM(g.code);
+                sf_seq_req = g_grow_play ? 1u : 4u;
+                g_dirty |= D_ALL;
+            }
+        } else if (g.motion && ++g_grow_draw >= 4u) {
+            g_grow_draw = 0;
+            g_dirty |= D_MAIN;
+        }
+    }
+    if (sf_seq_ended) {
+        sf_seq_ended = 0;
+        if (g.evolve) {                         /* a sibling: the same weather, the next seed */
+            uint32_t c = g.code;
+            sf_grow_code(sf_code_make(SF_CODE_FORM(c), SF_CODE_KEY(c), SF_CODE_TEMP(c), SF_CODE_HUMID(c), SF_CODE_SEED(c) + 1u), 1);
+        }
+        g_dirty |= D_ALL;
+    }
+    if (g_save_pending && !sf_seq_playing) sf_save_flash();
+
+    /* 5) the screen: only what changed */
+    if (g_toast_ms && now - g_toast_ms > 1600u) { g_toast_ms = 0; g_dirty |= D_BAR; }
+    if (sf_seq_playing && !g_growing && g_page != PG_HABIT && g_page != PG_GALLERY) {
+        const sf_score_t *sc = &sf_scores[sf_seq_cur];
+        uint32_t st = sf_seq_step, spsec = (uint32_t)sc->bars * 16u, sec = st / spsec;
+        int32_t rad = g.motion ? (int32_t)(((st % spsec) * (sf_flake.maxd + 1u)) / spsec) : SF_GR;
+        if ((int32_t)sec != g_drawn_arm) g_dirty |= D_MAIN | D_BAR;
+        else if (rad != g_drawn_rad) g_dirty |= D_MAIN;
+    } else if (g_drawn_arm >= 0 && !sf_seq_playing && !g_growing && g_page != PG_HABIT && g_page != PG_GALLERY) {
+        g_dirty |= D_MAIN | D_BAR;
+    }
+    g_idle_ok = 1;
+    if (g_dirty & D_BAR) { g_dirty &= (uint8_t)~D_BAR; sf_draw_top(); }
+    if (g_dirty & D_KNOBS) { g_dirty &= (uint8_t)~D_KNOBS; sf_draw_bottom(); }
+    if (g_dirty & D_MAIN) { g_dirty &= (uint8_t)~D_MAIN; sf_draw_main(); }
+    g_idle_ok = 0;
+
+    /* 6) the lights: what you play lit, the song's notes dim, the page's button, PLAY on the beat */
+    {
+        uint32_t lit = 0, glow = 0, i;
+        for (i = 0; i < SF_NV; i++) {
+            const sf_voice_t *v = &sf_v[i];
+            if (v->stage == ST_OFF || v->stage == ST_REL || v->note < base || v->note >= base + 27u) continue;
+            if (v->layer == LY_LIVE) lit |= 1u << (v->note - base);
+            else if (v->layer == LY_LEAD) glow |= 1u << (v->note - base);
+        }
+        for (k = 0; k < 27u; k++) {
+            fm1_led_key(KEY_LED(k), lit >> k & 1u);
+            fm1_led_key_glow(KEY_LED(k), glow >> k & 1u);
+        }
+        {
+            uint32_t beat = sf_seq_step / 4u, on_beat = sf_seq_playing && (sf_seq_step & 3u) < 2u;
+            (void)beat;
+            fm1_led_key(BTN_PLAY, on_beat);
+            fm1_led_key_glow(BTN_PLAY, sf_seq_playing);
+        }
+        fm1_led_key(BTN_HOME, g_page == PG_HOME || g_page == PG_HABIT);
+        fm1_led_key(BTN_FX, g_page == PG_W1 || g_page == PG_W2);
+        fm1_led_key(BTN_EDIT, g_page == PG_VOICE);
+        fm1_led_key(BTN_ENV, g_page == PG_ENV);
+        fm1_led_key(BTN_LFO, g_page == PG_SHIM);
+        fm1_led_key(BTN_SEQ, g_page == PG_SONG || g_page == PG_MIX || g_page == PG_GALLERY);
+        fm1_led_key(BTN_ARP, g_page == PG_ARP || g.arp_on);
+        fm1_led_key(BTN_GLO, g_page == PG_GLOBAL);
+        fm1_led_key(BTN_REC, g_page == PG_GALLERY);
+        fm1_led_key(BTN_SEL, sf_p.freeze);
+        fm1_led_key(BTN_OCT_DOWN, g.oct < 0);
+        fm1_led_key(BTN_OCT_UP, g.oct > 0);
+        fm1_led_key(BTN_SAVE, g_save_pending);
+#if !BOARD_SMK37 && defined(FM1_LIVE_SUPPORT)
+        {
+            uint8_t want_full = 0, want_where = 0;
+            uint16_t bl = 0, bg = 0;
+            if (g_page == PG_HOME || g_page == PG_HABIT) bl |= 1u << BTN_HOME;
+            if (sf_seq_playing) bg |= 1u << BTN_PLAY;
+            fm1_live_tick(now, (uint16_t)fm1_in.buttons, fm1_in.notes, g.oct, g_master_7bit, lit, glow, bl, bg,
+                          &want_full, &want_where);
+            if (want_full) g_dirty = D_ALL;
+            if (want_where) {
+                char s[120];
+                sf_describe(s, sizeof s);
+                fm1_live_sr_say(1u, s);
+            }
+        }
+#endif
+        (void)i;
+    }
+    if (g_flash_dirty_ms && now - g_flash_dirty_ms > 100u) g_flash_dirty_ms = 0;
+}
+
+/* ------------------------------------------------------------------------------------------------ audio */
+
+static void sf_perf_block(void)
+{
+    /* THAW: the whole instrument droops and darkens, then refreezes quickly */
+    int32_t target = sf_p.thaw ? 55050 : 65536;
+    int32_t b = (int32_t)sf_bend_q16;
+    b += (target - b) / (sf_p.thaw ? 1400 : 90);
+    if (b > 65500 && !sf_p.thaw) b = 65536;
+    sf_bend_q16 = (uint32_t)b;
+    if (!sf_aval_step) {
+        int32_t lt = sf_p.thaw ? 5200 : 32767;
+        sf_master_lpf += (lt - sf_master_lpf) / (sf_p.thaw ? 600 : 40);
+        if (sf_master_lpf > 32000) sf_master_lpf = 32767;
+    }
+}
+
+static void app_audio(int32_t *out, uint32_t n)
+{
+    uint32_t b, i, v;
+    static uint32_t vib_inc;
+    vib_inc = (uint32_t)(sf_p.vib_rate + 24u) * 120000u;  /* ~0.75 .. 4.7 Hz per 16-frame block */
+    for (b = 0; b + SF_BLK <= n; b += SF_BLK) {
+        for (i = 0; i < SF_BLK; i++) { sf_bus_dry[0][i] = 0; sf_bus_dry[1][i] = 0; sf_bus_send[i] = 0; }
+        sf_live_block();
+        sf_seq_block();
+        sf_perf_block();
+        for (v = 0; v < SF_NV; v++)
+            if (sf_v[v].stage != ST_OFF) sf_voice_render(&sf_v[v], vib_inc);
+        sf_drums_render();
+        sf_fx_render(out + 2u * b);
+        sf_master_render(out + 2u * b);
+    }
+}
+
+static void app_main(void)
+{
+    sf_app_init();
+    for (;;) {
+        platform_poll();
+        sf_app_step();
+    }
+}
+
+/* ------------------------------------------------------------------------------------------------ the browser */
+#ifdef DINGHY_WASM
+WASM_EXPORT uint32_t wasm_get(uint32_t id)
+{
+    const sf_score_t *sc = &sf_scores[sf_seq_cur];
+    switch (id) {
+    case 0: return sf_seq_playing;
+    case 1: return sf_seq_step;
+    case 2: return sc->nsteps;
+    case 3: return sc->bars;
+    case 4: return sf_bpm_over ? sf_bpm_over : sc->bpm;
+    case 5: return g.code;
+    case 6: return g_growing;
+    case 7: return sf_flake.step;
+    case 8: return sf_flake.maxd;
+    case 9: return g_page;
+    case 10: return g.form;
+    case 11: return g.preset;
+    case 12: return sc->key;
+    case 13: return sc->mode;
+    case 14: return sf_flake.density;
+    case 15: return sf_flake.plate;
+    case 16: return sf_wn;
+    case 17: return SF_GR;
+    case 18: return sf_peak_meter;
+    case 19: { uint32_t p = sf_peak_meter; sf_peak_meter = 0; return p; }
+    case 20: return sf_p.freeze;
+    case 21: return (uint32_t)(int32_t)g.oct;
+    case 22: return g.evolve;
+    case 23: return g.motion;
+    case 24: return sf_nakaya(SF_CODE_TEMP(g.code), SF_CODE_HUMID(g.code));
+    case 25: return sf_aval_step;
+    case 26: return SF_NGAL;
+    case 27: return sc->form;
+    case 28: return g.arp_on;
+    default:
+        if (id >= 100u && id < 100u + SF_NGAL) return g.gallery[id - 100u];
+        return 0;
+    }
+}
+/* a field of the patch / settings by page and knob */
+WASM_EXPORT uint32_t wasm_knob_get(uint32_t page, uint32_t k)
+{
+    const sf_knob_t *kn = &SF_KNOBS[page % PG_COUNT][k & 3u];
+    return kn->p ? *kn->p : 0u;
+}
+WASM_EXPORT void wasm_knob_set(uint32_t page, uint32_t k, uint32_t v)
+{
+    const sf_knob_t *kn = &SF_KNOBS[page % PG_COUNT][k & 3u];
+    int32_t now;
+    if (!kn->p) return;
+    now = (int32_t)*kn->p;
+    if (kn->kind == K_BPM && now < 40) now = 39;
+    if ((int32_t)v == now) return;
+    {   /* through the same path as a knob turn (recompose, the screen) */
+        uint32_t pg = g_page;
+        g_page = (uint8_t)(page % PG_COUNT);
+        if (kn->kind == K_BPM) { *kn->p = (uint8_t)(v < 40u ? 0u : v > 160u ? 160u : v); g_dirty |= D_KNOBS; }
+        else if (kn->kind == K_FORM || kn->kind == K_KEY) { *kn->p = (uint8_t)(v + 1u); sf_turn_knob(k & 3u, -1); }
+        else { *kn->p = (uint8_t)(v > sf_kind_max(kn->kind) ? sf_kind_max(kn->kind) : v); g_dirty |= D_KNOBS | D_MAIN; }
+        g_page = (uint8_t)pg;
+    }
+}
+WASM_EXPORT const char *wasm_knob_label(uint32_t page, uint32_t k) { return SF_KNOBS[page % PG_COUNT][k & 3u].lbl; }
+WASM_EXPORT uint32_t wasm_knob_kind(uint32_t page, uint32_t k) { return SF_KNOBS[page % PG_COUNT][k & 3u].kind; }
+WASM_EXPORT uint32_t wasm_knob_max(uint32_t page, uint32_t k) { return sf_kind_max(SF_KNOBS[page % PG_COUNT][k & 3u].kind); }
+static char g_wtxt[160];
+WASM_EXPORT const char *wasm_knob_text(uint32_t page, uint32_t k)
+{
+    const sf_knob_t *kn = &SF_KNOBS[page % PG_COUNT][k & 3u];
+    g_wtxt[0] = 0;
+    if (kn->p) sf_knob_text(kn->kind, *kn->p, g_wtxt);
+    return g_wtxt;
+}
+WASM_EXPORT const char *wasm_text(uint32_t id, uint32_t arg)
+{
+    g_wtxt[0] = 0;
+    switch (id) {
+    case 0: sf_code_text(arg ? arg : g.code, g_wtxt); break;
+    case 1: sf_cat(g_wtxt, SF_FORMS[arg % FM_COUNT].name, sizeof g_wtxt); break;
+    case 2: sf_cat(g_wtxt, SF_SEC_NAMES[arg % 6u], sizeof g_wtxt); break;
+    case 3: sf_cat(g_wtxt, SF_HABITS[arg % HB_COUNT].name, sizeof g_wtxt); break;
+    case 4: sf_cat(g_wtxt, SF_NAKAYA_NAMES[arg % NK_COUNT], sizeof g_wtxt); break;
+    case 5: sf_cat(g_wtxt, SF_NOTE_NAMES[arg % 12u], sizeof g_wtxt); break;
+    case 6: sf_cat(g_wtxt, SF_MODE_NAMES[arg % MD_COUNT], sizeof g_wtxt); break;
+    case 7: sf_cat(g_wtxt, SF_KITS[arg % KIT_COUNT].name, sizeof g_wtxt); break;
+    case 8: sf_cat(g_wtxt, SF_PRESETS[arg % SF_NPRESETS].name, sizeof g_wtxt); break;
+    case 9: sf_cat(g_wtxt, SF_PAGE_NAMES[arg % PG_COUNT], sizeof g_wtxt); break;
+    case 10: sf_describe(g_wtxt, sizeof g_wtxt); break;
+    case 11: sf_cat(g_wtxt, g_toast_ms ? g_toast : "", sizeof g_wtxt); break;
+    default: break;
+    }
+    return g_wtxt;
+}
+WASM_EXPORT uint32_t wasm_parse_code(const char *s)
+{
+    uint32_t c = 0;
+    return sf_code_parse(s, &c) == 0 ? c : 0u;
+}
+static char g_wbuf[32];
+WASM_EXPORT char *wasm_buf(void) { return g_wbuf; }
+WASM_EXPORT void wasm_load_code(uint32_t code, uint32_t play)
+{
+    if (!code) return;
+    g.form = (uint8_t)SF_CODE_FORM(code);
+    gp->temp = (uint8_t)(SF_CODE_TEMP(code) * 4u + 2u);
+    gp->humid = (uint8_t)(SF_CODE_HUMID(code) * 4u + 2u);
+    sf_grow_code(code, play);
+}
+WASM_EXPORT void wasm_new_flake(uint32_t seed, uint32_t play)
+{
+    g_rng ^= seed * 2654435761u;
+    if (!g_rng) g_rng = 1u;
+    sf_new_flake(play);
+}
+WASM_EXPORT void wasm_play(uint32_t on)
+{
+    if (on && !sf_seq_playing && !g_growing && !sf_seq_req) sf_seq_req = 3;
+    if (!on && sf_seq_playing) sf_seq_req = 2;
+    g_dirty |= D_ALL;
+}
+WASM_EXPORT void wasm_perf(uint32_t move, uint32_t down) { sf_perf_key(move, down); }
+WASM_EXPORT void wasm_select_preset(uint32_t i) { sf_load_preset(i); sf_toast(gp->name); }
+WASM_EXPORT void wasm_set_page(uint32_t p) { g_page = (uint8_t)(p % PG_COUNT); g_dirty = D_ALL; }
+WASM_EXPORT void wasm_gallery_keep(uint32_t slot) { if (g.code) { g.gallery[slot % SF_NGAL] = g.code; g.gal_sel = (uint8_t)(slot % SF_NGAL); g_dirty |= D_MAIN; } }
+WASM_EXPORT void wasm_gallery_set(uint32_t slot, uint32_t code) { g.gallery[slot % SF_NGAL] = code; g_dirty |= D_MAIN; }
+WASM_EXPORT const uint16_t *wasm_flake_frz(void) { return sf_flake.frz; }
+WASM_EXPORT const uint16_t *wasm_flake_canon(void) { return sf_canon; }
+WASM_EXPORT const int8_t *wasm_flake_wx(void) { return sf_wx; }
+WASM_EXPORT const uint8_t *wasm_flake_prof(void) { return sf_flake.prof; }
+/* the whole flake as an axial (q, r) grid, SF_GD x SF_GD: the step each cell froze at (SF_NOFREEZE: vapour) */
+static uint16_t g_wmap[SF_GD * SF_GD];
+WASM_EXPORT const uint16_t *wasm_flake_map(void)
+{
+    int32_t q, r;
+    for (r = -SF_GR; r <= SF_GR; r++)
+        for (q = -SF_GR; q <= SF_GR; q++)
+            g_wmap[(uint32_t)((r + SF_GR) * SF_GD + (q + SF_GR))] = sf_cell_frz(q, r);
+    return g_wmap;
+}
+WASM_EXPORT uint32_t wasm_nakaya(uint32_t t32, uint32_t h32) { return sf_nakaya(t32 & 31u, h32 & 31u); }
+WASM_EXPORT uint32_t wasm_flake_dim(void) { return SF_GD; }
+WASM_EXPORT uint32_t wasm_nofreeze(void) { return SF_NOFREEZE; }
+WASM_EXPORT void wasm_note(uint32_t on, uint32_t note, uint32_t vel) { sf_live_note(on, note, vel); }
+/* the settings as bytes (the browser keeps them in localStorage) */
+WASM_EXPORT uint8_t *wasm_store_ptr(void) { return (uint8_t *)&g; }
+WASM_EXPORT uint32_t wasm_store_size(void) { return sizeof g; }
+WASM_EXPORT void wasm_store_loaded(void)
+{
+    if (g.version != SF_STORE_VERSION || g.form >= FM_COUNT) sf_defaults();
+    if (g.oct < -2 || g.oct > 2) g.oct = 0;
+    g_dirty = D_ALL;
+    if (g.code) sf_grow_code(g.code, 0);
+}
+#endif

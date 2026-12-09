@@ -1,0 +1,38 @@
+# SIXFOLD cheat sheet
+
+| Do | How |
+| --- | --- |
+| Play / stop | PLAY |
+| New flake | hold OCT+ |
+| Weather | HOME, HOME (Habit Pad): knob 1 TEMP, knob 2 HUMID |
+| Form / lead voice / preset | SELECT / ALGORITHM / PRESETS encoders |
+| Keep a flake | REC (see them: SEQ, SEQ, SEQ) |
+| Save | SAVE |
+| Lab note | tap SEL |
+
+| Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
+| --- | --- | --- | --- | --- |
+| FLAKE, HABIT PAD (HOME) | TEMP | HUMID | GROW | SNOW |
+| WEATHER I (FX) | RIME | HEXAD | KOCH | LAKE |
+| WEATHER II (FX, FX) | SNOW | CAVE | WIND | DECAY |
+| VOICE (EDIT) | LEAD | PAD | SPARK | BASS |
+| ENVELOPE (ENV) | ATK | DEC | SUS | REL |
+| SHIMMER (LFO) | VIB | RATE | SPIN | TWINK |
+| SONG (SEQ) | FORM | BPM | KEY | KIT |
+| MIX (SEQ, SEQ) | LEAD | PAD | BASS | DRUMS |
+| GALLERY (SEQ ×3) | SLOT | PLAY grows | REC keeps | |
+| FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
+| GLOBAL (GLO) | MIDI | CHOIR | EVOLVE | MOTION |
+
+| Hold SEL + | |
+| --- | --- |
+| F3 | Permafrost (toggle) |
+| F♯3 | Thaw |
+| G3 | Flurry |
+| G♯3 | Avalanche |
+| A3 | Whiteout gust |
+| A♯3 | Hush |
+| C4 … B4 | key |
+
+Arms: 1 SEED · 2 PLATE · 3 ARM · 4 BRANCH · 5 FACET · 6 SUBLIME.
+MIDI CC: 74 temperature · 1 humidity · 71 snow · 66 Permafrost · 123 notes off.
