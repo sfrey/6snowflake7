@@ -413,7 +413,7 @@ registerProcessor('sixfold-out', SixfoldOut);`;
     $('start-card').classList.add('done');
   }
   function loadFromHash() {
-    const m = /flake=([0-9A-Za-z-]{7,9})/.exec(location.hash);
+    const m = /flake[=-]([0-9A-Za-z]{3}-?[0-9A-Za-z]{4})/.exec(location.hash);
     if (!m) return false;
     const c = parseCode(m[1]);
     if (c) { ex.wasm_load_code(c, 0); return true; }
@@ -431,8 +431,8 @@ registerProcessor('sixfold-out', SixfoldOut);`;
     $('btn-load').addEventListener('click', load);
     $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
     $('btn-share').addEventListener('click', async () => {
-      const url = `${location.origin}${location.pathname}#flake=${codeText(get(5))}`;
-      history.replaceState(null, '', url);
+      const url = `${location.origin}${location.pathname}#flake-${codeText(get(5))}`;
+      try { history.replaceState(null, '', url); } catch (e) { location.hash = `flake-${codeText(get(5))}`; }
       try { await navigator.clipboard.writeText(url); $('caption').textContent = 'Link copied. Whoever opens it grows the same flake.'; }
       catch (e) { $('caption').textContent = `Share this link: ${url}`; }
     });
@@ -496,12 +496,14 @@ registerProcessor('sixfold-out', SixfoldOut);`;
     ex = instance.exports;
     ex.wasm_init();
     storeLoad();
-    if (reduceMotion && !localStorage.getItem(STORE_KEY)) knobSet(PG.GLOBAL, 3, 0);
+    let fresh = true; try { fresh = !localStorage.getItem(STORE_KEY); } catch (e) { /* no storage */ }
+    if (reduceMotion && fresh) knobSet(PG.GLOBAL, 3, 0);
     loadFromHash();
     buildGeo(); padBackground(); drawPad();
     buildPedals(); buildDeep(); wire(); drawGallery(); facts(); syncSliders(); caption(true);
     requestAnimationFrame(frame);
-    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    if (window.SIXFOLD_ARTIFACT) $('btn-rec').hidden = true;
+    else if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   boot().catch((e) => { $('caption').textContent = `The studio could not start: ${e.message}`; console.error(e); });
 })();

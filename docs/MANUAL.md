@@ -102,6 +102,6 @@ notes off. Your keys are sent out on the MIDI channel set on GLOBAL.
 ## The browser studio
 
 The studio runs this firmware unchanged. It adds a large flake view, a draggable Habit Pad (arrow keys move it), the
-moves as buttons, the gallery with pictures, share links (`#flake=CODE`), a WAV recorder, and a spoken caption.
+moves as buttons, the gallery with pictures, share links (`#flake-CODE`), a WAV recorder, and a spoken caption.
 Your computer keys play while the on-screen keyboard has focus: A to K are white keys, W E T Y U the black ones, Z and
 X change the octave.
