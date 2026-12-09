@@ -14,7 +14,7 @@
  *   storage             settings, NBLOB blobs of one sector, NSLOT slots of SLOT_SECT sectors, each with a CRC (store.h)
  *   crash screen        the PC of a fault, then a reboot
  *
- * The app (sixfold.c) includes this file first and supplies:
+ * The app (6snowflake7.c) includes this file first and supplies:
  *   static void app_audio(int32_t *out, uint32_t n)   audio ISR: n stereo frames, L R L R, Q15 (+-32767), out is zero
  *   static void app_main(void)                        never returns; calls platform_poll() often (every few ms)
  * and may define, before the #include:

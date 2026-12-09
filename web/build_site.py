@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build the static SIXFOLD site in site/: the studio (index.html, app.js, style.css, sixfold.wasm), the manual and
-cheat sheet (from docs/), and a download page for the firmware (build/sixfold.fwsc, when it has been built)."""
+"""Build the static 6 Snowflake 7 site in site/: the studio (index.html, app.js, style.css, 6snowflake7.wasm), the manual and
+cheat sheet (from docs/), and a download page for the firmware (build/6snowflake7.fwsc, when it has been built)."""
 import hashlib
 import html
 import re
@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
 DOCS = ROOT / "docs"
 SITE = ROOT / "site"
+REPO_URL = "https://github.com/sfrey/6snowflake7"
+REL_URL = REPO_URL + "/releases/latest"
+FW_URL = REL_URL + "/download/6snowflake7.fwsc"
 
 DOC_CSS = """
 :root { color-scheme: dark; }
@@ -85,6 +88,10 @@ def md_inline(text: str) -> str:
     s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2" style="color:#bcd6f2;">\1</a>', s)
     return s
 
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
 def md_to_html(md: str) -> str:
     lines = md.splitlines()
     out = []
@@ -132,9 +139,9 @@ def md_to_html(md: str) -> str:
             out.append("</tbody></table>")
             continue
         if st.startswith("### "):
-            close_lists(); out.append(f"<h3>{md_inline(st[4:])}</h3>"); i += 1; continue
+            close_lists(); out.append(f'<h3 id="{slug(st[4:])}">{md_inline(st[4:])}</h3>'); i += 1; continue
         if st.startswith("## "):
-            close_lists(); out.append(f"<h2>{md_inline(st[3:])}</h2>"); i += 1; continue
+            close_lists(); out.append(f'<h2 id="{slug(st[3:])}">{md_inline(st[3:])}</h2>'); i += 1; continue
         if st.startswith("# "):
             close_lists(); out.append(f"<h1>{md_inline(st[2:])}</h1>"); i += 1; continue
         if st.startswith("- "):
@@ -160,13 +167,13 @@ def page_shell(title: str, active: str, body: str) -> str:
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>{html.escape(title)} — SIXFOLD</title>
+<title>{html.escape(title)} — 6❄7</title>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <style>{DOC_CSS}</style>
 </head>
 <body>
 <header><div class="bar">
-  <a class="brand" href="index.html">SIXFOLD</a>
+  <a class="brand" href="index.html" aria-label="6 Snowflake 7, the studio">6❄7</a>
   <nav aria-label="Site">
     <a href="index.html"{cur("home")}>Studio</a>
     <a href="manual.html"{cur("manual")}>Manual</a>
@@ -184,7 +191,7 @@ def main():
     if SITE.exists():
         shutil.rmtree(SITE)
     SITE.mkdir(parents=True)
-    for fn in ("index.html", "style.css", "app.js", "sixfold.wasm", "manifest.webmanifest", "sw.js"):
+    for fn in ("index.html", "style.css", "app.js", "6snowflake7.wasm", "manifest.webmanifest", "sw.js"):
         shutil.copy2(WEB / fn, SITE / fn)
     shutil.copytree(WEB / "icons", SITE / "icons")
     if (WEB / "words").is_dir():
@@ -195,30 +202,23 @@ def main():
     (SITE / "manual.html").write_text(page_shell("Manual", "manual", md_to_html(manual_md)), encoding="utf-8")
     (SITE / "cheatsheet.html").write_text(page_shell("Cheat sheet", "cheatsheet", md_to_html(cheat_md)), encoding="utf-8")
 
-    fw = ROOT / "build" / "sixfold.fwsc"
-    if fw.exists():
-        data = fw.read_bytes()
-        shutil.copy2(fw, SITE / "sixfold.fwsc")
-        card = f"""<p>The firmware package for the M-VAVE FM-1 (identity <code>FM-1_94N</code>).</p>
-      <div class="meta">
-        <span class="k">File</span><span>sixfold.fwsc</span>
-        <span class="k">Size</span><span>{len(data):,} bytes</span>
-        <span class="k">SHA-256</span><span style="word-break:break-all;">{hashlib.sha256(data).hexdigest()}</span>
-      </div>
-      <a class="dl-btn" href="sixfold.fwsc" download>Download sixfold.fwsc</a>"""
-    else:
-        card = """<p>No firmware package has been published yet. SIXFOLD is a preview: try it here in the studio first.
-      The package is built from source by the repository's <code>release.yml</code> workflow.</p>"""
-    dl_body = f"""<h1>Download SIXFOLD</h1>
-    <div class="card">{card}</div>
-    <h2>Before you flash</h2>
+    dl_body = f"""<h1>Download 6❄7 v0.1 beta</h1>
+    <div class="card">
+      <p><strong>Beta, untested on devices.</strong> 6❄7 has been tested on computers and in browsers, not yet on a real
+      FM-1. If you try it, back up your factory flash first, and please report what happens.</p>
+      <a class="dl-btn" href="{FW_URL}">Download 6snowflake7.fwsc</a>
+      <p>Identity <code>FM-1_94N</code>. Built from source by GitHub Actions, with a build provenance attestation and
+      SHA-256 sums on the <a href="{REL_URL}">release page</a>.</p>
+    </div>
+    <h2>Install</h2>
     <ol>
-      <li>Back up your FM-1's factory flash first.</li>
-      <li>Connect the FM-1 over USB and run <code>python3 tools/fm1_install.py sixfold.fwsc</code>.</li>
+      <li>Back up your FM-1's factory flash.</li>
+      <li>Connect the FM-1 over USB and run <code>python3 tools/fm1_install.py 6snowflake7.fwsc</code>.</li>
+      <li>If an install is interrupted, hold <strong>OCT−</strong> while powering on for USB rescue mode.</li>
       <li>The <a href="manual.html">manual</a> and the <a href="cheatsheet.html">cheat sheet</a> explain the controls.</li>
     </ol>"""
     (SITE / "download.html").write_text(page_shell("Download", "download", dl_body), encoding="utf-8")
-    print(f"Built the SIXFOLD site in {SITE} ({len(list(SITE.iterdir()))} entries)")
+    print(f"Built the 6 Snowflake 7 site in {SITE} ({len(list(SITE.iterdir()))} entries)")
 
 
 if __name__ == "__main__":

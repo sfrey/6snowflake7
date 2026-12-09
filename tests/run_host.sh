@@ -1,14 +1,14 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# Run firmware/src/sixfold.c on this computer (tests/host.c): build/host/sixfold.wav and the screens as PNG.
+# Run firmware/src/6snowflake7.c on this computer (tests/host.c): build/host/6snowflake7.wav and the screens as PNG.
 #   tests/run_host.sh [script]               your own script (tests/host.c says what a line can do)
 #   BOARD=smk37 tests/run_host.sh [script]   the SMK-37 build (velocity, pads, faders, wheels, outer keys)
 set -e
 cd "$(dirname "$0")/.."
 mkdir -p build/host
-N=sixfold; D=
-if [ "${BOARD:-fm1}" = smk37 ]; then N=sixfold-smk37; D=-DBOARD_SMK37=1; fi
-cc -O2 -Wall -Wno-unused-function -DDINGHY_HOST $D -DAPP_VER="\"${APP_VER:-dev}\"" -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/$N firmware/src/sixfold.c
+N=6snowflake7; D=
+if [ "${BOARD:-fm1}" = smk37 ]; then N=6snowflake7-smk37; D=-DBOARD_SMK37=1; fi
+cc -O2 -Wall -Wno-unused-function -DDINGHY_HOST $D -DAPP_VER="\"${APP_VER:-dev}\"" -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/$N firmware/src/6snowflake7.c
 build/host/$N build/host/$N ${1:+"$1"}
 python3 - "$N" <<'PY'
 import sys

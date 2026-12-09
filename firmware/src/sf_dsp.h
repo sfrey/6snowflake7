@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SIXFOLD sound engine: Dendrite voices, winter drum kits, the seven weather pedals and the master.
+/* 6 Snowflake 7 sound engine: Dendrite voices, winter drum kits, the seven weather pedals and the master.
  * Integers only (Q15 levels, 32-bit phases), rendered in blocks of 16 frames inside app_audio().
  *
  *   voices   additive: six sine partials ("arms") per note. Each instrument (a "habit") sets the partials'
@@ -15,7 +15,7 @@
 #include "sf_tables.h"
 
 #ifndef SF_POOL
-#define SF_POOL                                  /* big buffers: the FM-1's .pool (sixfold.c) */
+#define SF_POOL                                  /* big buffers: the FM-1's .pool (6snowflake7.c) */
 #endif
 
 #define SF_BLK 16u                               /* frames per control block */

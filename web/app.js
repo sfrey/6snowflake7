@@ -1,4 +1,4 @@
-/* SIXFOLD studio: the FM-1 firmware (web/sixfold.wasm, the same C) runs here on the page's thread; its audio goes
+/* 6 Snowflake 7 studio: the FM-1 firmware (web/6snowflake7.wasm, the same C) runs here on the page's thread; its audio goes
  * to an AudioWorklet through a short queue. Nothing here composes or synthesises: the firmware does it all. */
 'use strict';
 (() => {
@@ -50,7 +50,7 @@
 
   /* ------------------------------------------------------------------ audio */
   const WORKLET = `
-class SixfoldOut extends AudioWorkletProcessor {
+class SnowOut extends AudioWorkletProcessor {
   constructor() { super(); this.q = []; this.c = null; this.pos = 0; this.used = 0; this.n = 0;
     this.step = 44100 / sampleRate; this.port.onmessage = (e) => this.q.push(e.data); }
   process(_, outs) {
@@ -70,7 +70,7 @@ class SixfoldOut extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('sixfold-out', SixfoldOut);`;
+registerProcessor('snow67-out', SnowOut);`;
   let ctx = null, node = null, spNode = null, spQueue = [], sent = 0, used = 0, vol = 0.8;
   let idleT0 = performance.now(), idleSent = 0, rec = null;
 
@@ -81,7 +81,7 @@ registerProcessor('sixfold-out', SixfoldOut);`;
     try {
       const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
       await ctx.audioWorklet.addModule(url);
-      node = new AudioWorkletNode(ctx, 'sixfold-out', { numberOfInputs: 0, outputChannelCount: [2] });
+      node = new AudioWorkletNode(ctx, 'snow67-out', { numberOfInputs: 0, outputChannelCount: [2] });
       node.port.onmessage = (e) => { used = e.data; };
       node.connect(ctx.destination);
     } catch (e) {                                  // no AudioWorklet: a ScriptProcessor pulls the same queue
@@ -425,7 +425,7 @@ registerProcessor('sixfold-out', SixfoldOut);`;
     $('btn-grow').addEventListener('click', async () => { await ensureAudio(); ex.wasm_new_flake((Math.random() * 4294967295) >>> 0, 1); caption(true); });
     const load = async () => {
       const c = parseCode($('code').value);
-      if (!c) { $('caption').textContent = 'That code has a letter SIXFOLD does not use. Codes use 0–9 and A–Z without I, L, O, U.'; return; }
+      if (!c) { $('caption').textContent = 'That code has a letter 6❄7 does not use. Codes use 0–9 and A–Z without I, L, O, U.'; return; }
       await ensureAudio(); ex.wasm_load_code(c, 1);
     };
     $('btn-load').addEventListener('click', load);
@@ -457,7 +457,7 @@ registerProcessor('sixfold-out', SixfoldOut);`;
       let o = 44; for (const p of parts) for (let i = 0; i < p.length; i++, o += 2) v.setInt16(o, Math.round(p[i] * vol), true);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-      a.download = `sixfold-${codeText(get(5))}.wav`; a.click();
+      a.download = `6snowflake7-${codeText(get(5))}.wav`; a.click();
       $('caption').textContent = `Saved ${a.download}`;
     });
     addEventListener('hashchange', () => { if (loadFromHash()) caption(true); });
@@ -489,9 +489,9 @@ registerProcessor('sixfold-out', SixfoldOut);`;
   setInterval(pump, 20);                           // keeps the queue fed when frames are slow
 
   async function boot() {
-    const src = window.SIXFOLD_WASM_B64
-      ? Uint8Array.from(atob(window.SIXFOLD_WASM_B64), (c) => c.charCodeAt(0))
-      : await (await fetch('sixfold.wasm')).arrayBuffer();
+    const src = window.SNOW67_WASM_B64
+      ? Uint8Array.from(atob(window.SNOW67_WASM_B64), (c) => c.charCodeAt(0))
+      : await (await fetch('6snowflake7.wasm')).arrayBuffer();
     const { instance } = await WebAssembly.instantiate(src, {});
     ex = instance.exports;
     ex.wasm_init();
@@ -502,7 +502,7 @@ registerProcessor('sixfold-out', SixfoldOut);`;
     buildGeo(); padBackground(); drawPad();
     buildPedals(); buildDeep(); wire(); drawGallery(); facts(); syncSliders(); caption(true);
     requestAnimationFrame(frame);
-    if (window.SIXFOLD_ARTIFACT) $('btn-rec').hidden = true;
+    if (window.SNOW67_ARTIFACT) $('btn-rec').hidden = true;
     else if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   boot().catch((e) => { $('caption').textContent = `The studio could not start: ${e.message}`; console.error(e); });

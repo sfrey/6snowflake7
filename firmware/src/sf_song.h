@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SIXFOLD songs: a grown snowflake read as a score, and the sequencer that plays it.
+/* 6 Snowflake 7 songs: a grown snowflake read as a score, and the sequencer that plays it.
  *
  * A song has six sections, one per arm of the flake: SEED, PLATE, ARM, BRANCH, FACET, SUBLIME. The arm's profile
  * (how wide it is along its length) becomes the melody's contour and rhythm; its side branches become sparkling

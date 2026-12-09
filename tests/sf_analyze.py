@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-"""Listen with numbers: a SIXFOLD WAV's loudness, peaks, clipping, brightness and silence, second by second.
+"""Listen with numbers: a 6 Snowflake 7 WAV's loudness, peaks, clipping, brightness and silence, second by second.
 
   python3 tests/sf_analyze.py build/host/song.wav [--check | --quiet]
 
---check fails (exit 1) when the sound breaks SIXFOLD's listening rules: no clipping, not silent, peaks under
+--check fails (exit 1) when the sound breaks 6 Snowflake 7's listening rules: no clipping, not silent, peaks under
 -0.5 dBFS, average loudness between -30 and -10 dBFS RMS while playing, not too bright (energy above 8 kHz)."""
 import struct
 import sys

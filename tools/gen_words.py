@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TSV = ROOT / "firmware" / "words.tsv"
 WORDS_DIR = ROOT / "web" / "words"
 HDR = ROOT / "firmware" / "src" / "app_words_url.h"
-BASE_URL = "https://sfrey.github.io/sixfold/words/"
+BASE_URL = "https://sfrey.github.io/6snowflake7/words/"
 
 
 def main():

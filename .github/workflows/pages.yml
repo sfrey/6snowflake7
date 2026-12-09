@@ -1,6 +1,6 @@
-name: Deploy the SIXFOLD studio to GitHub Pages
+name: Deploy the 6 Snowflake 7 studio to GitHub Pages
 
-# Manual for now: GitHub Pages needs a public repository (or a paid plan). Once SIXFOLD is public, add
+# Manual for now: GitHub Pages needs a public repository (or a paid plan). Once 6 Snowflake 7 is public, add
 #   push: { branches: ["main"] }
 on:
   workflow_dispatch:

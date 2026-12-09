@@ -1,6 +1,6 @@
-/* SIXFOLD offline service worker: the studio keeps working on a snowed-in train */
-const CACHE_NAME = 'sixfold-0.1';
-const CORE_ASSETS = ['./', './index.html', './style.css', './app.js', './sixfold.wasm', './manifest.webmanifest',
+/* 6 Snowflake 7 offline service worker: the studio keeps working on a snowed-in train */
+const CACHE_NAME = '6snowflake7-0.1';
+const CORE_ASSETS = ['./', './index.html', './style.css', './app.js', './6snowflake7.wasm', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (event) => {

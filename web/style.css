@@ -1,4 +1,4 @@
-/* SIXFOLD studio: a winter night, ice white, a single amber for "now" */
+/* 6❄7 studio: a winter night, ice white, a single amber for "now" */
 :root {
   color-scheme: dark;
   --bg: #0b1628; --bg2: #11203a; --card: #13243f; --line: #284268;
@@ -121,3 +121,11 @@ input[type="range"] { width: 100%; accent-color: var(--frost); min-height: 28px;
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) { .chips input:checked + span { outline: 2px solid; } }
+
+.beta { max-width: 1140px; margin: 0 auto 14px; padding: 10px 16px; border: 1px solid var(--amber); border-radius: 10px; color: var(--ice); background: rgba(255, 196, 107, .08); }
+@media (max-width: 1180px) { .beta { margin-inline: 20px; } }
+.dl { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+.dl p { margin: 10px 0 0; }
+.dl-btn { display: block; text-decoration: none; font-weight: 800; font-size: 18px; color: #10223a; background: var(--ice); border-radius: 12px; padding: 14px 18px; }
+.dl-btn span { display: block; font-weight: 500; font-size: 14px; color: #36506f; }
+.dl-btn:hover { background: #fff; }

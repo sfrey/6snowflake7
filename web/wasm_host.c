@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SIXFOLD WebAssembly Platform Bridge (included by platform.c when DINGHY_WASM is defined).
- * Runs the EXACT SAME C firmware (sixfold.c, sf_grow.h, sf_dsp.h, sf_song.h, sf_ui.h, gfx.c)
+/* 6 Snowflake 7 WebAssembly Platform Bridge (included by platform.c when DINGHY_WASM is defined).
+ * Runs the EXACT SAME C firmware (6snowflake7.c, sf_grow.h, sf_dsp.h, sf_song.h, sf_ui.h, gfx.c)
  * bit-for-bit in the browser with zero float, zero libc, zero Asyncify. */
 #include <stdint.h>
 
 #ifndef APP_NAME
-#define APP_NAME "SIXFOLD"
+#define APP_NAME "6 SNOWFLAKE 7"
 #endif
 #ifndef APP_VER
 #define APP_VER "1.0"
@@ -148,7 +148,7 @@ static int32_t wasm_mix_buf[WASM_MAX_FRAMES * 2u];
 static int16_t wasm_pcm_buf[WASM_MAX_FRAMES * 2u];
 static uint32_t wasm_master_q10 = 880u; /* ~86% default master knob */
 
-/* Forward declarations fulfilled by sixfold.c (included after platform.c) */
+/* Forward declarations fulfilled by 6snowflake7.c (included after platform.c) */
 static void app_audio(int32_t *out, uint32_t n);
 static void sf_app_init(void);
 static void sf_app_step(void);

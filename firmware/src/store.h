@@ -18,7 +18,7 @@
 #include <stdint.h>
 
 #ifndef STORE_MAGIC
-#define STORE_MAGIC 0x36584953u                 /* "SIX6": SIXFOLD settings and blobs (a GAZE-1 store is not read) */
+#define STORE_MAGIC 0x36584953u                 /* "SIX6": 6 Snowflake 7 settings and blobs (a GAZE-1 store is not read) */
 #endif
 #define NBLOB 8u                                /* blobs: one 4 KiB sector each */
 #define NSLOT 8u                                /* slots: SLOT_SECT sectors each, for something bigger (samples, songs) */

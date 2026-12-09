@@ -1,4 +1,4 @@
-# SIXFOLD: let the first flake grow, play its song, look at the screen as it goes
+# 6 Snowflake 7: let the first flake grow, play its song, look at the screen as it goes
 400 shot
 1500 shot
 2000 btn 12

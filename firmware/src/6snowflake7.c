@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SIXFOLD: a snowflake-growth synthesizer and song machine for the M-VAVE FM-1.
+/* 6 Snowflake 7: a snowflake-growth synthesizer and song machine for the M-VAVE FM-1.
  * Built on the Dinghy / Felucca / SLOOP platform (Leo Kuroshita, isod89, zvenson) and GAZE-1's FM-1 Live support.
  *
  * Every sound grows like a crystal (sf_dsp.h); every song grows a real snowflake and plays it as its score
@@ -7,7 +7,7 @@
  *
  * Rules of the road: integers only, no float, no 64-bit division (docs/RULES.md). */
 
-#define APP_NAME "SIXFOLD"
+#define APP_NAME "6 SNOWFLAKE 7"
 static void app_idle(void);
 #define LCD_IDLE app_idle
 #define CV_MAX (240u * 60u)
@@ -87,7 +87,7 @@ static const sf_knob_t SF_KNOBS[PG_COUNT][4] = {
     {{"SNOW", K_PCT, &g.patch.snow}, {"CAVE", K_PCT, &g.patch.cave}, {"WIND", K_PCT, &g.patch.wind}, {"DECAY", K_PCT, &g.patch.decay}},
     {{"LEAD", K_HABIT, &g.patch.hb_lead}, {"PAD", K_HABIT, &g.patch.hb_pad}, {"SPARK", K_HABIT, &g.patch.hb_spark}, {"BASS", K_HABIT, &g.patch.hb_bass}},
     {{"ATK", K_PCT, &g.patch.atk}, {"DEC", K_PCT, &g.patch.dec}, {"SUS", K_PCT, &g.patch.sus}, {"REL", K_PCT, &g.patch.rel}},
-    {{"VIB", K_PCT, &g.patch.vib}, {"RATE", K_PCT, &g.patch.vib_rate}, {"SPIN", K_PCT, &g.patch.spin}, {"TWINK", K_PCT, &g.patch.twinkle}},
+    {{"VIB", K_PCT, &g.patch.vib}, {"RATE", K_PCT, &g.patch.vib_rate}, {"SPIN", K_PCT, &g.patch.spin}, {"TWINKLE", K_PCT, &g.patch.twinkle}},
     {{"FORM", K_FORM, &g.form}, {"BPM", K_BPM, &g.bpm_over}, {"KEY", K_KEY, &g.key_over}, {"KIT", K_KIT, &g.kit_over}},
     {{"LEAD", K_PCT, &g.patch.lvl_lead}, {"PAD", K_PCT, &g.patch.lvl_pad}, {"BASS", K_PCT, &g.patch.lvl_bass}, {"DRUMS", K_PCT, &g.patch.lvl_drum}},
     {{"SLOT", K_SLOT, &g.gal_sel}, {"", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},

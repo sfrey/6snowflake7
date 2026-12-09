@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SIXFOLD's sound lab: render one part of the engine on its own into a WAV, to listen to it (or to measure it).
+/* 6 Snowflake 7's sound lab: render one part of the engine on its own into a WAV, to listen to it (or to measure it).
  *
  *   cc -O2 -DDINGHY_HOST -Ifirmware/hal -Ifirmware/src -Ifirmware/gen -o build/host/sf_lab tests/sf_lab.c
  *   build/host/sf_lab habit H NOTE OUT.wav          one note of habit H (0..6), held 2 s, then 2 s of release
@@ -7,8 +7,8 @@
  *   build/host/sf_lab quiet PRESET OUT.wav          stopped, nothing played: 3 s of what the pedals make alone
  *   build/host/sf_lab song CODE PRESET SECS OUT.wav  the song of a flake code (hex), with a preset
  *   build/host/sf_lab flakes                        grow and compose many codes: checks, no sound */
-#define main sixfold_host_main
-#include "sixfold.c"
+#define main app_host_main
+#include "6snowflake7.c"
 #undef main
 #include <stdio.h>
 #include <stdlib.h>

@@ -1,5 +1,5 @@
-// The browser build (web/sixfold.wasm): imports nothing, boots, grows a flake, plays it audibly without clipping,
-// and a flake code survives a round trip.  node tests/wasm_smoke.mjs web/sixfold.wasm
+// The browser build (web/6snowflake7.wasm): imports nothing, boots, grows a flake, plays it audibly without clipping,
+// and a flake code survives a round trip.  node tests/wasm_smoke.mjs web/6snowflake7.wasm
 import fs from 'fs';
 const m = await WebAssembly.compile(fs.readFileSync(process.argv[2]));
 const imports = WebAssembly.Module.imports(m);

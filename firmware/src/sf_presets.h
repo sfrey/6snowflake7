@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SIXFOLD sound presets. A preset is the instrument (habits, envelope, pedals, mix); a song form is the music. */
+/* 6 Snowflake 7 sound presets. A preset is the instrument (habits, envelope, pedals, mix); a song form is the music. */
 #pragma once
 #include <stdint.h>
 

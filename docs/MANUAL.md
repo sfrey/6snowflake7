@@ -1,14 +1,23 @@
-# SIXFOLD manual
+# 6❄7 manual
 
-SIXFOLD turns the FM-1 into a snow-crystal music box. You choose the weather, a flake grows, and the flake plays as
-a song. Everything below works the same way in the browser studio.
+6❄7 ("6 Snowflake 7") turns the M-VAVE FM-1 into a snow-crystal music box. You choose the weather, a flake grows,
+and the flake plays as a song. Everything below also works in the browser studio, which runs the same code.
+
+> **Beta 0.1, untested on devices.** 6❄7 has been tested on computers and in browsers, but not yet on a real FM-1.
+> Flashing custom firmware is at your own risk. Back up first, and please report what happens.
 
 ## Before you flash
 
-- SIXFOLD 0.1 is a preview and has not yet been tried on a real FM-1. Back up your factory flash first.
-- Flash with `python3 tools/fm1_install.py sixfold.fwsc`. If an install is interrupted, hold **OCT−** while
-  powering on for the USB rescue mode.
-- Its identity is `FM-1_94N`, so it does not overwrite another firmware's saved settings.
+1. **Back up your FM-1's factory flash** (for example with MvaveFM1Unbricker). The FM-1 has one flash bank and no
+   recovery button.
+2. **Download** `6snowflake7.fwsc` from the [latest release](https://github.com/sfrey/6snowflake7/releases/latest).
+   The release page also lists its SHA-256 sum.
+3. **Install:** connect the FM-1 with a USB data cable and run `python3 tools/fm1_install.py 6snowflake7.fwsc`
+   (or use the FM-1 Firmware Hub in Chrome or Edge). Don't unplug while it writes.
+4. **If an install is interrupted,** hold **OCT−** while powering on for the USB rescue mode, and install again.
+5. Its identity is `FM-1_94N`, so it keeps its own settings and does not overwrite another firmware's.
+
+To go back, install your previous firmware's `.fwsc` the same way.
 
 ## The first minute
 
@@ -101,7 +110,19 @@ notes off. Your keys are sent out on the MIDI channel set on GLOBAL.
 
 ## The browser studio
 
-The studio runs this firmware unchanged. It adds a large flake view, a draggable Habit Pad (arrow keys move it), the
-moves as buttons, the gallery with pictures, share links (`#flake-CODE`), a WAV recorder, and a spoken caption.
-Your computer keys play while the on-screen keyboard has focus: A to K are white keys, W E T Y U the black ones, Z and
-X change the octave.
+Open it at [sfrey.github.io/6snowflake7](https://sfrey.github.io/6snowflake7/). It adds a large flake view, a
+draggable Habit Pad (arrow keys move it, Shift for big steps), the moves as buttons, the gallery with pictures,
+share links (`#flake-CODE`), a WAV recorder, and a spoken caption of what is playing. Your computer keys play while
+the on-screen keyboard has focus: A to K are the white keys, W E T Y U the black ones, Z and X change the octave.
+Settings and the gallery are kept in your browser.
+
+## Accessibility
+
+- On the FM-1, FM-1 Live's screen reader speaks pages, knob values and toasts; tap **SEL** for a spoken lab note.
+- In the studio every control works from the keyboard and has a label, the caption is announced as the song moves
+  from arm to arm, and **Moving pictures** (or your system's reduced-motion setting) stops the animation.
+
+## Getting help
+
+Report problems and ideas on the [issues page](https://github.com/sfrey/6snowflake7/issues). Say whether it was
+the FM-1 or the browser, and include the flake code.

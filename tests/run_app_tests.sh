@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-only
-# SIXFOLD's own checks, no hardware and no JieLi toolchain needed (CI runs this on every push):
+# 6 Snowflake 7's own checks, no hardware and no JieLi toolchain needed (CI runs this on every push):
 #   the app builds and runs on the host for both boards, every flake grows and composes, every form renders a
 #   song that is never silent, never clips and sits at a sensible loudness, FM-1 Live framing, and the browser build.
 # Needs cc, python3 with numpy and Pillow; clang + wasm-ld and node for the browser part (skipped without them).
@@ -32,9 +32,9 @@ run "stopped: the instrument is silent (no hum, no DC, no drips above -60 dBFS)"
 
 if command -v clang > /dev/null && command -v node > /dev/null; then
     sh web/build_wasm.sh > /dev/null
-    run "the browser build: no imports, grows a flake and plays it" node tests/wasm_smoke.mjs web/sixfold.wasm
+    run "the browser build: no imports, grows a flake and plays it" node tests/wasm_smoke.mjs web/6snowflake7.wasm
 else
     echo "== the browser build: skipped (no clang or node)"
 fi
 
-[ $fail = 0 ] && echo "ALL SIXFOLD CHECKS PASSED" || { echo "SOME CHECKS FAILED"; exit 1; }
+[ $fail = 0 ] && echo "ALL 6 Snowflake 7 CHECKS PASSED" || { echo "SOME CHECKS FAILED"; exit 1; }

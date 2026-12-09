@@ -1,4 +1,4 @@
-# SIXFOLD cheat sheet
+# 6❄7 cheat sheet
 
 | Do | How |
 | --- | --- |
@@ -17,7 +17,7 @@
 | WEATHER II (FX, FX) | SNOW | CAVE | WIND | DECAY |
 | VOICE (EDIT) | LEAD | PAD | SPARK | BASS |
 | ENVELOPE (ENV) | ATK | DEC | SUS | REL |
-| SHIMMER (LFO) | VIB | RATE | SPIN | TWINK |
+| SHIMMER (LFO) | VIB | RATE | SPIN | TWINKLE |
 | SONG (SEQ) | FORM | BPM | KEY | KIT |
 | MIX (SEQ, SEQ) | LEAD | PAD | BASS | DRUMS |
 | GALLERY (SEQ ×3) | SLOT | PLAY grows | REC keeps | |

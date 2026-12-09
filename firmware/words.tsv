@@ -1,4 +1,4 @@
-# SIXFOLD screen reader words (fm1-reader format)
+# 6 Snowflake 7 screen reader words (fm1-reader format)
 # Column 1: on-screen abbreviation, Column 2: spoken text
 BOX	music box
 STAR	stellar chime
@@ -19,7 +19,6 @@ LAKE	lake song
 HUSH	hush kit
 CRAK	crackle kit
 AVAL	avalanche kit
-TWINK	twinkle
 VIB	vibrato
 ATK	attack
 DEC	decay

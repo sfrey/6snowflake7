@@ -1,11 +1,18 @@
-# SIXFOLD
+# 6❄7 (6 Snowflake 7)
 
-**Every song is a snow crystal.** SIXFOLD is firmware for the M-VAVE FM-1 handheld synth (and a studio that runs the
+**Every song is a snow crystal.** 6❄7 is firmware for the M-VAVE FM-1 handheld synth (and a studio that runs the
 same code in your browser). You set the weather, a flake grows on screen, and then you hear it: each of its six arms
 is one section of the song, read from the centre out.
 
-> **Status: preview (0.1), private.** It builds and passes all of its checks on a computer and in the browser. It has
-> **not been flashed on an FM-1 yet**. Treat the hardware build as untested until someone with a backed-up unit tries it.
+> [!WARNING]
+> **Beta 0.1, untested on devices.** 6❄7 builds and passes all of its checks on computers and in browsers, but it
+> has **not yet been flashed on a real FM-1**. Back up your FM-1's factory flash before you try it, and please report
+> what happens.
+
+- **Studio (play it in your browser):** https://sfrey.github.io/6snowflake7/
+- **Download the firmware:** https://github.com/sfrey/6snowflake7/releases/latest/download/6snowflake7.fwsc
+- **Manual:** https://sfrey.github.io/6snowflake7/manual.html ([docs/MANUAL.md](docs/MANUAL.md))
+- **Cheat sheet:** https://sfrey.github.io/6snowflake7/cheatsheet.html ([docs/CHEATSHEET.md](docs/CHEATSHEET.md))
 
 ## What it does
 
@@ -28,18 +35,18 @@ is one section of the song, read from the centre out.
 
 ## Try it
 
-- **In a browser:** serve `web/` (for example `python3 -m http.server -d web`) and open it. Once the repository is
-  public, the studio can live on GitHub Pages (run the "Deploy the SIXFOLD studio" workflow).
-- **On an FM-1:** see `docs/MANUAL.md` first. Back up your factory flash. The package is built by GitHub Actions
-  (`release.yml`, "Run workflow"), because the JieLi toolchain is only downloadable there.
+- **In a browser:** open the [studio](https://sfrey.github.io/6snowflake7/), or serve `web/` yourself
+  (`python3 -m http.server -d web`).
+- **On an FM-1:** read [Before you flash](docs/MANUAL.md#before-you-flash), then install the
+  [latest release](https://github.com/sfrey/6snowflake7/releases/latest) with `python3 tools/fm1_install.py 6snowflake7.fwsc`.
 
 ## Build and test
 
 ```sh
-sh tests/run_sixfold_tests.sh   # the app on the host (both boards), 2,178 flakes, a song per form, silence, browser
-sh web/build_wasm.sh            # the browser build, web/sixfold.wasm
+sh tests/run_app_tests.sh   # the app on the host (both boards), 2,178 flakes, a song per form, silence, browser
+sh web/build_wasm.sh            # the browser build, web/6snowflake7.wasm
 python3 web/build_site.py       # the site, in site/
-./build.sh                      # the FM-1 firmware, build/sixfold.fwsc (needs the JieLi toolchain and AC79 SDK)
+./build.sh                      # the FM-1 firmware, build/6snowflake7.fwsc (needs the JieLi toolchain and AC79 SDK)
 ```
 
 `tests/sf_lab.c` is the listening lab: render one habit, one kit, a whole song for a code, or print a song as a score.
@@ -48,7 +55,7 @@ python3 web/build_site.py       # the site, in site/
 
 | | |
 | --- | --- |
-| `firmware/src/sixfold.c` | the app: pages, knobs, buttons, the screen, the browser's exports |
+| `firmware/src/6snowflake7.c` | the app: pages, knobs, buttons, the screen, the browser's exports |
 | `firmware/src/sf_grow.h` | the crystal: Reiter's automaton on a 1/12 wedge, measured into a profile |
 | `firmware/src/sf_song.h` | the composer: forms, modes, the flake-to-score mapping, codes, the sequencer |
 | `firmware/src/sf_dsp.h` | the sound: habits, kits, pedals, the master |
@@ -58,11 +65,11 @@ python3 web/build_site.py       # the site, in site/
 
 ## Names and originality
 
-SIXFOLD's name, words, sounds and pictures are its own. It does not use, quote or imitate any film, song or
+6❄7's name, words, sounds and pictures are its own. It does not use, quote or imitate any film, song or
 character, and its flakes are simulated, never drawn in anyone's style. Please keep it that way in contributions.
 
 ## Licence and credits
 
 GPL-3.0-only. Built on the Dinghy FM-1 platform (Leo Kuroshita / Hügelton Instruments' Felucca, isod89's SLOOP,
 zvenson, genkigenki) and on GAZE-1's FM-1 Live support. See `LICENSING.md`. Created by sfrey, with Claude.
-"M-VAVE" and "FM-1" belong to their owners; SIXFOLD is not made or endorsed by them.
+"M-VAVE" and "FM-1" belong to their owners; 6❄7 is not made or endorsed by them.

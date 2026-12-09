@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SIXFOLD: snowflake growth (Reiter's hexagonal cellular automaton, integers only).
+/* 6 Snowflake 7: snowflake growth (Reiter's hexagonal cellular automaton, integers only).
  *
  * C. A. Reiter, "A local cellular model for snow crystal growth", Chaos, Solitons & Fractals 23 (2005).
  * Each cell of a hexagonal grid holds an amount of water s. A cell is "receptive" when it is frozen (s >= 1)

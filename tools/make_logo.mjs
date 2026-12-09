@@ -1,7 +1,7 @@
-// The SIXFOLD logo is not drawn: it is a flake grown by the firmware's own Reiter automaton (web/sixfold.wasm),
+// The 6 Snowflake 7 logo is not drawn: it is a flake grown by the firmware's own Reiter automaton (web/6snowflake7.wasm),
 // written out as hexagons. node tools/make_logo.mjs [CODE] > web/icons/icon.svg
 import fs from 'fs';
-const here = new URL('../web/sixfold.wasm', import.meta.url);
+const here = new URL('../web/6snowflake7.wasm', import.meta.url);
 const { instance } = await WebAssembly.instantiate(fs.readFileSync(here), {});
 const e = instance.exports, mem = () => e.memory.buffer;
 e.wasm_init();
@@ -29,8 +29,8 @@ for (let r = -R; r <= R; r++) for (let q = -R; q <= R; q++) {
   polys.push(`<polygon points="${pts.join(' ')}" fill-opacity="${a}"/>`);
 }
 const vb = (maxr * 1.12).toFixed(1);
-process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-${vb} -${vb} ${2 * vb} ${2 * vb}" role="img" aria-label="SIXFOLD: a grown snow crystal">
-<title>SIXFOLD</title>
+process.stdout.write(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-${vb} -${vb} ${2 * vb} ${2 * vb}" role="img" aria-label="6 Snowflake 7: a grown snow crystal">
+<title>6 Snowflake 7</title>
 <defs><radialGradient id="g"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe9ff"/></radialGradient></defs>
 <rect x="-${vb}" y="-${vb}" width="${2 * vb}" height="${2 * vb}" rx="${(vb * 0.36).toFixed(1)}" fill="#0b1628"/>
 <g fill="url(#g)">${polys.join('')}</g>

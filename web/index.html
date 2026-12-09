@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SIXFOLD — snow-crystal music for the M-VAVE FM-1</title>
-<meta name="description" content="SIXFOLD grows a snow crystal from the weather and plays it as a song. Firmware for the M-VAVE FM-1 and a studio in your browser.">
+<title>6❄7 — snow-crystal music for the M-VAVE FM-1</title>
+<meta name="description" content="6❄7 grows a snow crystal from the weather and plays it as a song. Firmware for the M-VAVE FM-1 and a studio in your browser.">
 <meta name="theme-color" content="#0b1628">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14,7 +14,7 @@
 <body>
 <a class="skip" href="#studio">Skip to the studio</a>
 <header class="top">
-  <a class="brand" href="index.html"><img src="icons/icon-192.png" alt="" width="32" height="32"> SIXFOLD</a>
+  <a class="brand" href="index.html"><img src="icons/icon-192.png" alt="" width="32" height="32"><span aria-hidden="true">6❄7</span><span class="vh">6 Snowflake 7</span></a>
   <nav aria-label="Site">
     <a href="index.html" aria-current="page">Studio</a>
     <a href="manual.html">Manual</a>
@@ -22,6 +22,8 @@
     <a href="download.html">Download</a>
   </nav>
 </header>
+
+<p class="beta" role="note"><strong>Beta 0.1.</strong> Tested on computers and in browsers, <strong>not yet on an FM-1</strong>. If you flash it, back up your FM-1 first.</p>
 
 <main id="studio">
   <section class="hero" aria-labelledby="t-flake">
@@ -33,7 +35,7 @@
 
     <div class="side">
       <div class="start" id="start-card">
-        <p>Every SIXFOLD song is a snow crystal. Pick the weather, grow a flake, and listen to it: each of its six arms is a section of the song.</p>
+        <p>Every 6❄7 song is a snow crystal. Pick the weather, grow a flake, and listen to it: each of its six arms is a section of the song.</p>
         <button type="button" id="btn-start" class="big">Start the sound</button>
         <p class="small">Browsers need one click before they make sound.</p>
       </div>
@@ -41,6 +43,11 @@
       <div class="transport" role="group" aria-label="Transport">
         <button type="button" id="btn-play" class="big" aria-pressed="false">Play</button>
         <button type="button" id="btn-grow">Grow a new flake</button>
+      </div>
+
+      <div class="dl">
+        <a class="dl-btn" id="dl-fw" href="https://github.com/sfrey/6snowflake7/releases/latest/download/6snowflake7.fwsc">Download the FM-1 firmware <span>v0.1 beta, untested on devices</span></a>
+        <p class="small"><a href="manual.html#before-you-flash">How to install</a> · <a href="manual.html">Manual</a> · <a href="cheatsheet.html">Cheat sheet</a></p>
       </div>
 
       <div class="codebox">
@@ -137,7 +144,7 @@
 </main>
 
 <footer class="foot">
-  <p>SIXFOLD is free software (GPL-3.0), built on the Dinghy FM-1 platform. Snow crystals are grown by Reiter's hexagonal automaton; the habits follow Ukichiro Nakaya's diagram. Not affiliated with M-VAVE.</p>
+  <p>6❄7 (6 Snowflake 7) is free software (GPL-3.0), built on the Dinghy FM-1 platform. Snow crystals are grown by Reiter's hexagonal automaton; the habits follow Ukichiro Nakaya's diagram. Not affiliated with M-VAVE.</p>
 </footer>
 <script src="app.js"></script>
 </body>

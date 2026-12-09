@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* SIXFOLD screens: the flake under the microscope, the Habit Pad (Nakaya's diagram), the knob bar.
+/* 6 Snowflake 7 screens: the flake under the microscope, the Habit Pad (Nakaya's diagram), the knob bar.
  *
  *   y   0..21   the top bar: the page, and where the song is (or a message)
  *   y  22..199  the flake (or the Habit Pad, or the gallery)
@@ -186,9 +186,19 @@ static void sf_draw_splash_frame(uint32_t f)  /* f = 0..15 */
                 cv_line(bx, by, bx + DX[k2] * bl / 1000, by + DY[k2] * bl / 1000, C_CYAN);
             }
         }
-        if (y0 == 180u) {
-            int32_t w = text_w(&FONT_L, APP_NAME);
-            cv_text((240 - w) / 2, 192 - 180, &FONT_L, APP_NAME, f > 6u ? C_ICE : C_SLATE);
+        if (y0 == 180u) {                         /* the name, 6 (a snowflake) 7 */
+            uint16_t c = f > 6u ? C_ICE : C_SLATE;
+            int32_t w6 = text_w(&FONT_L, "6");
+            cv_text(120 - 22 - w6, 12, &FONT_L, "6", c);
+            cv_text(120 + 22, 12, &FONT_L, "7", c);
+            for (k = 0; k < 6u; k++) {
+                int32_t cx = 120, cy = 28, x1 = cx + DX[k] * 13 / 1000, y1 = cy + DY[k] * 13 / 1000;
+                int32_t bx = cx + DX[k] * 8 / 1000, by = cy + DY[k] * 8 / 1000;
+                uint32_t k1 = (k + 1u) % 6u, k2 = (k + 5u) % 6u;
+                cv_line(cx, cy, x1, y1, c);
+                cv_line(bx, by, bx + DX[k1] * 4 / 1000, by + DY[k1] * 4 / 1000, c);
+                cv_line(bx, by, bx + DX[k2] * 4 / 1000, by + DY[k2] * 4 / 1000, c);
+            }
         }
         cv_blit(0, y0);
     }

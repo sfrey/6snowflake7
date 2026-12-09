@@ -1,4 +1,4 @@
-name: SIXFOLD checks
+name: 6 Snowflake 7 checks
 
 on:
   push:
@@ -22,11 +22,11 @@ jobs:
           sudo apt-get install -y -qq clang lld
           python3 -m pip install -q numpy Pillow
       - name: Host build, flakes, songs, silence, FM-1 Live, browser build
-        run: sh tests/run_sixfold_tests.sh
+        run: sh tests/run_app_tests.sh
       - name: The site builds
         run: python3 web/build_site.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screens
-          path: build/host/sixfold-*.png
+          path: build/host/6snowflake7-*.png

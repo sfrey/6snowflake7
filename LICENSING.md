@@ -1,6 +1,6 @@
 # Licensing
 
-SIXFOLD, like the Dinghy platform it is built on, is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text in
+6❄7, like the Dinghy platform it is built on, is free software under the GNU General Public License, version 3 only (`GPL-3.0-only`, full text in
 `LICENSE`). You may use, study, change and share it. If you give someone a firmware built from it, give them its
 complete source under the same licence too.
 
@@ -15,7 +15,7 @@ complete source under the same licence too.
 | From OberVave: the storage (blobs, slots), `LCD_IDLE`, the SMK-37 wiring of `platform.c`, `store.h`, the pad event queue in `smk_input.h`, `tests/smk_flash_test.c`, `tests/run_tests.sh`, the CI workflow | Copyright (C) 2026 zvenson |
 | The wiring `platform.c`, the host mode `tests/host.c`, the platform docs in `docs/` (API, RULES, MAKE-IT-YOURS, SMK37) | zvenson |
 | FM-1 Live support `firmware/src/fm1_live.h`, `tests/test_fm1_live.c` | from GAZE-1 (sfrey/gaze-fm1) |
-| SIXFOLD: `firmware/src/sixfold.c`, `sf_*.h`, `firmware/words.tsv`, `web/`, `tools/gen_tables.py`, `tools/make_logo.mjs`, `tests/sf_lab.c`, `sf_analyze.py`, `wasm_smoke.mjs`, `run_sixfold_tests.sh`, `README.md`, `docs/MANUAL.md`, `docs/CHEATSHEET.md` | Copyright (C) 2026 sfrey, written with Claude (Anthropic) |
+| 6❄7: `firmware/src/6snowflake7.c`, `sf_*.h`, `firmware/words.tsv`, `web/`, `tools/gen_tables.py`, `tools/make_logo.mjs`, `tests/sf_lab.c`, `sf_analyze.py`, `wasm_smoke.mjs`, `run_app_tests.sh`, `README.md`, `docs/MANUAL.md`, `docs/CHEATSHEET.md` | Copyright (C) 2026 sfrey, written with Claude (Anthropic) |
 
 ## Third-party material
 
@@ -26,7 +26,7 @@ complete source under the same licence too.
 
 ## The logo
 
-SIXFOLD's logo (`web/icons/`) is a flake grown by SIXFOLD's own simulation (`tools/make_logo.mjs`, code `0RG-3ABC`),
+6❄7's logo (`web/icons/`) is a flake grown by 6❄7's own simulation (`tools/make_logo.mjs`, code `0RG-3ABC`),
 under the GPL like the rest. The Dinghy logo is not part of this tree.
 
 ## The science
@@ -38,4 +38,4 @@ named for Wilson A. Bentley. These are cited ideas; no text or images from them 
 ## Trademarks
 
 "Felucca" and "Hügelton Instruments" are names of Hügelton Instruments; "M-VAVE", "FM-1", "SMK-37" and "MKE-P37"
-belong to their owners. SIXFOLD is not made or endorsed by them.
+belong to their owners. 6❄7 is not made or endorsed by them.
