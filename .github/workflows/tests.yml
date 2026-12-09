@@ -28,7 +28,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: renders
-          path: |
-            build/host/form*.wav
-            build/host/sixfold-*.png
+          name: screens
+          path: build/host/sixfold-*.png

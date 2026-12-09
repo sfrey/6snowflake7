@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 mkdir -p web
-clang --target=wasm32 -O2 -nostdlib \
+clang --target=wasm32 -O2 -nostdlib -fno-builtin \
   -DDINGHY_WASM -DAPP_VER=\"1.0\" \
   -Ifirmware/hal -Ifirmware/src -Ifirmware/gen \
   -Wl,--no-entry -Wl,--export-dynamic \
