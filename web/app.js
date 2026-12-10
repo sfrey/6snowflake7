@@ -128,7 +128,8 @@ registerProcessor('snow67-out', SnowOut);`;
   }
 
   /* ------------------------------------------------------------------ the flake */
-  const fc = $('flake'), fx = fc.getContext('2d');
+  const fc = document.createElement('canvas'); fc.width = fc.height = 720;   // the flake, drawn for the gallery's pictures
+  const fx = fc.getContext('2d');
   let geo = null;
   function buildGeo() {
     const D = ex.wasm_flake_dim(), R = (D - 1) / 2, W = fc.width, s = (W * 0.47) / (Math.sqrt(3) * R);
@@ -179,7 +180,7 @@ registerProcessor('snow67-out', SnowOut);`;
 
   /* ------------------------------------------------------------------ the Habit Pad */
   const pad = $('pad'), px = pad.getContext('2d');
-  const NK_COL = ['#5d86b8', '#8a7fb0', '#6c9aa3', '#9fb7d9', '#cfe1f5', '#7ea6cf'];
+  const NK_COL = ['#5d86b8', '#000000', '#6c9aa3', '#9fb7d9', '#cfe1f5', '#7ea6cf'];
   let padBg = null;
   function padBackground() {
     const W = pad.width, H = pad.height, img = px.createImageData(W, H), names = {};
@@ -288,19 +289,24 @@ registerProcessor('snow67-out', SnowOut);`;
   const kbd = $('kbd'), keyEls = [];
   const BLACK = [1, 3, 6, 8, 10];                  // semitones above F: F# G# A# C# D#
   let held = 0;
-  (() => {
-    const whites = [];
-    for (let k = 0; k < 27; k++) if (!BLACK.includes(k % 12)) whites.push(k);
+  const portrait = matchMedia('(orientation: portrait)');
+  function buildKeys() {                         // portrait: C4 to C5, 13 wide keys; landscape: all 27
+    kbd.textContent = ''; keyEls.length = 0;
+    const lo = portrait.matches ? 7 : 0, hi = portrait.matches ? 19 : 26, whites = [];
+    for (let k = lo; k <= hi; k++) if (!BLACK.includes(k % 12)) whites.push(k);
     const ww = 100 / whites.length;
-    for (let k = 0, wi = 0; k < 27; k++) {
+    for (let k = lo, wi = 0; k <= hi; k++) {
       const el = document.createElement('div');
       if (BLACK.includes(k % 12)) { el.className = 'b'; el.style.left = `calc(${(wi - 0.32) * ww}% + 6px)`; el.style.width = `calc(${ww * 0.64}% - 4px)`; }
       else { el.className = 'w'; el.style.left = `calc(${wi * ww}% + 6px)`; el.style.width = `calc(${ww}% - 2px)`; wi++; }
       el.dataset.k = k;
       kbd.appendChild(el); keyEls[k] = el;
     }
-  })();
-  function setHeld(m) { held = m; ex.wasm_set_keys(m >>> 0); keyEls.forEach((el, k) => el.classList.toggle('on', !!(m >>> k & 1))); }
+    kbd.setAttribute('aria-label', `Keyboard, ${portrait.matches ? 'C4 to C5' : 'F3 to G5'}. Focus it and use your computer keys.`);
+  }
+  buildKeys();
+  portrait.addEventListener('change', () => { setHeld(0); buildKeys(); });
+  function setHeld(m) { held = m; ex.wasm_set_keys(m >>> 0); keyEls.forEach((el, k) => { if (el) el.classList.toggle('on', !!(m >>> k & 1)); }); }
   let ptrKey = -1;
   kbd.addEventListener('pointerdown', (e) => { const k = +e.target.dataset.k; if (isNaN(k)) return; ensureAudio(); kbd.setPointerCapture(e.pointerId); ptrKey = k; setHeld(held | (1 << k)); });
   kbd.addEventListener('pointermove', (e) => {
@@ -322,6 +328,77 @@ registerProcessor('snow67-out', SnowOut);`;
   });
   kbd.addEventListener('keyup', (e) => { const k = KEYMAP[e.key.toLowerCase()]; if (k !== undefined) setHeld(held & ~(1 << k)); });
   kbd.addEventListener('blur', () => setHeld(0));
+
+  /* ------------------------------------------------------------------ the FM-1's own controls */
+  const FM_BTN = [['OCT−', 0], ['OCT+', 1], ['HOME', 8], ['FX', 2], ['EDIT', 6], ['ENV', 4], ['LFO', 5], ['SEQ', 11],
+    ['ARP', 10], ['GLO', 7], ['SEL', 3], ['REC', 13], ['SAVE', 9], ['PLAY', 12]];
+  const ENC = { SELECT: 0, ALGORITHM: 1, KNOB1: 2, PRESETS: 6 };
+  const knobEls = [];
+  function knobWidget(parent, enc, name, enc_kind) {
+    const d = document.createElement('div');
+    d.className = 'knob' + (enc_kind ? ' enc' : '');
+    d.innerHTML = `<div class="name"></div><div class="dial" role="slider" tabindex="0"></div><div class="val"></div>` +
+      `<div class="pm"><button type="button" aria-label="turn left">−</button><button type="button" aria-label="turn right">+</button></div>`;
+    parent.appendChild(d);
+    const dial = d.querySelector('.dial'), [minus, plus] = d.querySelectorAll('button');
+    const turn = (n) => { ensureAudio(); ex.wasm_turn_enc(enc, n); };
+    minus.addEventListener('click', () => turn(-1)); plus.addEventListener('click', () => turn(1));
+    dial.addEventListener('keydown', (e) => {
+      const n = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key];
+      if (n) { e.preventDefault(); turn(n); }
+    });
+    dial.addEventListener('wheel', (e) => { e.preventDefault(); turn(e.deltaY < 0 ? 1 : -1); }, { passive: false });
+    let y0 = null;
+    dial.addEventListener('pointerdown', (e) => { dial.setPointerCapture(e.pointerId); y0 = e.clientY; });
+    dial.addEventListener('pointermove', (e) => { if (y0 === null) return; const n = Math.trunc((y0 - e.clientY) / 8); if (n) { turn(n); y0 -= n * 8; } });
+    dial.addEventListener('pointerup', () => { y0 = null; });
+    knobEls.push({ d, dial, enc, name, enc_kind, angle: 0 });
+  }
+  function buildFm() {
+    const kn = $('knobs');
+    for (let k = 0; k < 4; k++) knobWidget(kn, ENC.KNOB1 + k, null, false);
+    const en = $('encs');
+    knobWidget(en, ENC.SELECT, 'FORM', true);
+    knobWidget(en, ENC.ALGORITHM, 'VOICE', true);
+    knobWidget(en, ENC.PRESETS, 'PRESET', true);
+    const fb = $('fmbtns');
+    for (const [lbl, id] of FM_BTN) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = lbl; b.dataset.id = id;
+      const down = () => { ensureAudio(); ex.wasm_set_btn(id, 1); b.classList.add('held'); };
+      const up = () => { ex.wasm_set_btn(id, 0); b.classList.remove('held'); };
+      b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); down(); });
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+      b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
+      b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
+      b.addEventListener('blur', () => { if (b.classList.contains('held')) up(); });
+      fb.appendChild(b);
+    }
+  }
+  function updateFm() {
+    const pg = get(9);
+    for (const k of knobEls) {
+      let name = k.name, val = '', ang = 0;
+      if (!k.enc_kind) {
+        const i = k.enc - ENC.KNOB1;
+        name = cstr(ex.wasm_knob_label(pg, i)) || '—';
+        val = knobText(pg, i);
+        const max = ex.wasm_knob_max(pg, i) || 1;
+        ang = -135 + 270 * Math.min(1, knob(pg, i) / max);
+      } else if (k.enc === ENC.SELECT) { val = text(1, get(10)); ang = -135 + 54 * get(10); }
+      else if (k.enc === ENC.ALGORITHM) { const h = knob(PG.VOICE, 0); val = text(3, h); ang = -135 + 45 * h; }
+      else { val = text(8, get(11)); ang = -135 + 24.5 * get(11); }
+      if (k.d.dataset.v !== name + val) {
+        k.d.dataset.v = name + val;
+        k.d.querySelector('.name').textContent = name;
+        k.d.querySelector('.val').textContent = val;
+        k.dial.setAttribute('aria-label', name);
+        k.dial.setAttribute('aria-valuetext', val || 'not used on this page');
+        k.d.querySelectorAll('.pm button').forEach((b, j) => b.setAttribute('aria-label', `${name}: turn ${j ? 'right' : 'left'}`));
+      }
+      k.dial.style.setProperty('--a', `${ang}deg`);
+    }
+  }
 
   /* ------------------------------------------------------------------ gallery */
   const gal = $('gallery');
@@ -394,8 +471,8 @@ registerProcessor('snow67-out', SnowOut);`;
     $('motion').checked = !!knob(PG.GLOBAL, 3);
     const fz = moves.querySelector('[data-freeze]');
     fz.setAttribute('aria-pressed', get(20) ? 'true' : 'false');
-    fc.setAttribute('aria-label', get(6) ? 'A snow crystal, growing' :
-      `A ${text(4, get(24)).toLowerCase()} snow crystal, ${get(14)} percent ice, flake code ${codeText(code)}`);
+    scr.setAttribute('aria-label', get(6) ? 'The FM-1 screen: a snow crystal, growing' :
+      `The FM-1 screen: a ${text(4, get(24)).toLowerCase()} snow crystal, ${get(14)} percent ice, flake code ${codeText(code)}`);
     if (playing !== lastPlaying || arm !== lastArm) { lastPlaying = playing; lastArm = arm; caption(true); }
   }
   const scr = $('screen'), sx = scr.getContext('2d'), simg = sx.createImageData(240, 240);
@@ -465,22 +542,16 @@ registerProcessor('snow67-out', SnowOut);`;
   }
 
   /* ------------------------------------------------------------------ the loop */
-  let lastDraw = 0, lastSlow = 0, lastFlakeKey = '';
+  let lastDraw = 0, lastSlow = 0;
   function frame(now) {
     pump();
-    const growing = get(6), playing = get(0);
-    const key = `${get(5)}|${growing ? get(7) : -1}|${playing ? get(1) : -1}`;
-    const due = now - lastDraw > (growing ? (reduceMotion ? 1e9 : 90) : 60);
-    if (key !== lastFlakeKey && due) {
-      lastFlakeKey = key; lastDraw = now;
-      drawFlake();
-      drawScreen();
-    }
-    if (growing !== lastGrowing) { lastGrowing = growing; caption(true); if (!growing) { drawFlake(); thumbFor(get(5)); } }
+    const growing = get(6);
+    if (now - lastDraw > 50) { lastDraw = now; drawScreen(); updateFm(); }
+    if (growing !== lastGrowing) { lastGrowing = growing; caption(true); if (!growing) thumbFor(get(5)); }
     if (get(5) !== lastCode && !growing) { lastCode = get(5); drawGallery(); }
     if (now - lastSlow > 400) {
       lastSlow = now;
-      facts(); syncSliders(); drawScreen();
+      facts(); syncSliders();
       const pk = get(19); $('meter').firstChild.style.width = `${Math.min(100, pk / 327.67)}%`;
       storeSave();
     }
@@ -500,7 +571,7 @@ registerProcessor('snow67-out', SnowOut);`;
     if (reduceMotion && fresh) knobSet(PG.GLOBAL, 3, 0);
     loadFromHash();
     buildGeo(); padBackground(); drawPad();
-    buildPedals(); buildDeep(); wire(); drawGallery(); facts(); syncSliders(); caption(true);
+    buildPedals(); buildDeep(); buildFm(); wire(); drawGallery(); facts(); syncSliders(); caption(true);
     requestAnimationFrame(frame);
     if (window.SNOW67_ARTIFACT) $('btn-rec').hidden = true;
     else if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

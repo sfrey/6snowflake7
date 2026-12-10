@@ -93,7 +93,7 @@ static void sf_draw_flake(uint32_t until, int32_t arm, int32_t radius, uint32_t 
 
 /* the Habit Pad: temperature across (0 to -30 C), humidity up */
 static const uint16_t SF_NK_COL[NK_COUNT] = {
-    RGB(64, 104, 190), RGB(52, 150, 176), RGB(36, 78, 128), RGB(150, 196, 246), RGB(214, 236, 255), RGB(96, 128, 204)};
+    RGB(64, 104, 190), RGB(0, 0, 0), RGB(36, 78, 128), RGB(150, 196, 246), RGB(214, 236, 255), RGB(96, 128, 204)};
 
 static void sf_draw_habit(uint32_t t32, uint32_t h32)
 {

@@ -576,7 +576,15 @@ static void sf_seq_block(void)
     if (sf_aval_req) { sf_aval_req = 0; sf_aval_step = 8u * 16u + 16u; }
     sc = &sf_scores[sf_seq_cur];
     sf_seq_set_tempo(sc);
-    sf_form_gain = SF_FORMS[sc->form % FM_COUNT].gain;
+    {   /* the form's loudness; the SEED arm a few dB up (halfway to the next arm), eased in and out */
+        static const uint16_t SEED_BOOST[FM_COUNT] = {6150, 6350, 7500, 5980, 4500, 6760};   /* Q12: x1.50 .. x1.83 */
+        static int32_t boost = 4096;
+        int32_t want = 4096, g;
+        if (sf_seq_playing && sc->bars && sf_seq_step < (uint32_t)sc->bars * 16u) want = SEED_BOOST[sc->form % FM_COUNT];
+        boost += (want - boost) / 256 + (want > boost ? 1 : want < boost ? -1 : 0);   /* ~0.1 s */
+        g = (int32_t)(((int64_t)SF_FORMS[sc->form % FM_COUNT].gain * boost) >> 12);
+        sf_form_gain = g;
+    }
     if (!sf_seq_playing) {
         /* stopped: the flurry and the avalanche still play over the last chord */
         if (sf_flurry_hold || sf_aval_step) {

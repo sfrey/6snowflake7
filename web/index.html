@@ -27,10 +27,19 @@
 
 <main id="studio">
   <section class="hero" aria-labelledby="t-flake">
-    <div class="flake-wrap">
-      <h1 id="t-flake" class="vh">The flake</h1>
-      <canvas id="flake" width="720" height="720" role="img" aria-label="A snow crystal, still growing"></canvas>
+    <div class="unit">
+      <h1 id="t-flake" class="vh">The FM-1</h1>
+      <figure class="screen">
+        <canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1 screen, still growing a snow crystal"></canvas>
+      </figure>
       <p id="caption" class="caption" aria-live="polite"></p>
+      <div class="fm" role="group" aria-label="FM-1 controls">
+        <div class="knobs" id="knobs"></div>
+        <div class="knobs encs" id="encs"></div>
+        <div class="fmb" id="fmbtns"></div>
+      </div>
+      <div id="kbd" class="kbd" tabindex="0" role="group" aria-label="Keyboard. Focus it and use your computer keys."></div>
+      <p class="small">Hold a button to hold it, as on the FM-1 (hold OCT+ for a new flake; hold SEL and press F3 to A♯3 for the moves, or use the Moves buttons below). Your computer keys play while the keyboard has focus: <kbd>A</kbd> to <kbd>K</kbd> are white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> black ones, <kbd>Z</kbd> and <kbd>X</kbd> change the octave.</p>
     </div>
 
     <div class="side">
@@ -106,18 +115,6 @@
   <section class="panel" aria-labelledby="t-pedals">
     <h2 id="t-pedals">Weather pedals</h2>
     <div class="sliders" id="pedals"></div>
-  </section>
-
-  <section class="panel" aria-labelledby="t-keys">
-    <h2 id="t-keys">Play along</h2>
-    <p class="small">Your computer keys play too: <kbd>A</kbd> to <kbd>K</kbd> are the white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> the black ones, <kbd>Z</kbd> and <kbd>X</kbd> change the octave. Plays only while the keyboard below has focus.</p>
-    <div class="device">
-      <figure class="screen">
-        <canvas id="screen" width="240" height="240" aria-label="The FM-1's own screen, as the firmware draws it" role="img"></canvas>
-        <figcaption>The FM-1 screen, drawn by the same firmware</figcaption>
-      </figure>
-      <div id="kbd" class="kbd" tabindex="0" role="group" aria-label="Keyboard, F3 to G5. Focus it and use your computer keys."></div>
-    </div>
   </section>
 
   <section class="panel" aria-labelledby="t-gallery">
