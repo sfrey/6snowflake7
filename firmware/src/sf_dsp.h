@@ -700,13 +700,13 @@ static void sf_fx_render(int32_t *out)
         if (cave) {
             if (sf_drip_t) sf_drip_t--;
             else if (sf_awake > 16384) {
-                sf_drip_t = 60000u + (sf_rand_a() >> 17) * 4u;   /* every 1.4 .. 4.3 s */
-                sf_drip_amp = cave * 24;
+                sf_drip_t = 154000u + (sf_rand_a() >> 17) * 7u;  /* every 3.5 .. 8.7 s */
+                sf_drip_amp = cave * 12;                       /* (6 dB under the first version) */
                 sf_drip_inc = sf_hz_inc(900u + (sf_rand_a() >> 22) * 4u);
             }
             if (sf_drip_amp > 4) {
                 sf_drip_ph += sf_drip_inc;
-                sf_drip_inc += sf_drip_inc >> 11;  /* the plink rises */
+                sf_drip_inc += sf_drip_inc >> 15;  /* the plink lifts a little (about a tone), no swoop */
                 room_in += (sf_sin(sf_drip_ph) * sf_drip_amp) >> 15;
                 sf_drip_amp -= sf_drip_amp >> 9;
             }
