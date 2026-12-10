@@ -93,7 +93,7 @@ static void sf_draw_flake(uint32_t until, int32_t arm, int32_t radius, uint32_t 
 
 /* the Habit Pad: temperature across (0 to -30 C), humidity up */
 static const uint16_t SF_NK_COL[NK_COUNT] = {
-    RGB(64, 104, 190), RGB(0, 0, 0), RGB(36, 78, 128), RGB(150, 196, 246), RGB(214, 236, 255), RGB(96, 128, 204)};
+    RGB(64, 104, 190), RGB(52, 150, 176), RGB(36, 78, 128), RGB(150, 196, 246), RGB(214, 236, 255), RGB(96, 128, 204)};
 
 static void sf_draw_habit(uint32_t t32, uint32_t h32)
 {
@@ -117,7 +117,7 @@ static void sf_draw_habit(uint32_t t32, uint32_t h32)
             cv_rect(x - 2, y - 2, 1, 9, C_ICE); cv_rect(x + 7, y - 2, 1, 9, C_ICE);
         }
         cv_text(30, 34 + oy, &FONT_S, "PLATE", C_BG);
-        cv_text(64, 44 + oy, &FONT_S, "NEEDLE", C_ICE);
+        cv_text(64, 44 + oy, &FONT_S, "NEEDLE", C_BG);
         cv_text(64, 150 + oy, &FONT_S, "COLUMN", C_ICE);
         cv_text(124, 44 + oy, &FONT_S, "FERN", C_BG);
         cv_text(124, 104 + oy, &FONT_S, "STAR", C_BG);
