@@ -66,6 +66,19 @@ jobs:
           archive: false
           if-no-files-found: error
 
+      - name: Keep this build in the draft v0.1-beta release (manual runs; a draft is private and publishes nothing)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T=v0.1-beta
+          if gh release view "$T" > /dev/null 2>&1; then
+            gh release upload "$T" build/6snowflake7.fwsc --clobber
+          else
+            gh release create "$T" build/6snowflake7.fwsc --draft --prerelease --target "$GITHUB_SHA" \
+              --title "6❄7 v0.1 beta (draft)" --notes "Draft for testing: not published. Beta, untested on devices; back up your FM-1 first."
+          fi
+
       - name: Attest build provenance (tags only)
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@v2
