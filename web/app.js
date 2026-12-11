@@ -569,7 +569,7 @@ registerProcessor('snow67-out', SnowOut);`;
     storeLoad();
     let fresh = true; try { fresh = !localStorage.getItem(STORE_KEY); } catch (e) { /* no storage */ }
     if (reduceMotion && fresh) knobSet(PG.GLOBAL, 3, 0);
-    loadFromHash();
+    if (!loadFromHash()) ex.wasm_new_flake((Math.random() * 4294967295) >>> 0, 0);   // a surprise flake each visit
     buildGeo(); padBackground(); drawPad();
     buildPedals(); buildDeep(); buildFm(); wire(); drawGallery(); facts(); syncSliders(); caption(true);
     requestAnimationFrame(frame);

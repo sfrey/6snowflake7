@@ -424,9 +424,10 @@ static void sf_app_init(void)
     }
 #endif
     lcd_fill(0, 0, 240, 240, C_BG);
-    /* the flake we left off with (or a first one), grown again, not played */
-    if (g.code) sf_grow_code(g.code, 0);
-    else sf_new_flake(0);
+    /* every start, a surprise flake (not played); the ones worth keeping are in the gallery */
+    g_rng ^= g.code * 2654435761u + g.gallery[0];  /* the last flake seeds the next, so starts differ */
+    if (!g_rng) g_rng = 0x2545F491u;
+    sf_new_flake(0);
     g_dirty = D_ALL;
 }
 
@@ -949,6 +950,8 @@ WASM_EXPORT void wasm_store_loaded(void)
     if (g.version != SF_STORE_VERSION || g.form >= FM_COUNT) sf_defaults();
     if (g.oct < -2 || g.oct > 2) g.oct = 0;
     g_dirty = D_ALL;
-    if (g.code) sf_grow_code(g.code, 0);
+    g_rng ^= g.code * 2654435761u + fm1_ms;
+    if (!g_rng) g_rng = 0x2545F491u;
+    sf_new_flake(0);
 }
 #endif
