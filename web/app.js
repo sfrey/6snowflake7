@@ -17,11 +17,12 @@
   const knob = (pg, k) => ex.wasm_knob_get(pg, k);
   const knobSet = (pg, k, v) => ex.wasm_knob_set(pg, k, v | 0);
   const knobText = (pg, k) => cstr(ex.wasm_knob_text(pg, k));
-  const codeText = (c) => text(0, c);
+  const codeText = (c) => cstr(ex.wasm_code_text(c));   // codes are plain numbers here (34 bits)
+  const curCode = () => ex.wasm_code(0);
   function parseCode(s) {
     const p = ex.wasm_buf(), b = new TextEncoder().encode(String(s).slice(0, 20) + '\0');
     mem8().set(b.subarray(0, 32), p);
-    return ex.wasm_parse_code(p) >>> 0;
+    return ex.wasm_parse_code(p);
   }
 
   /* ------------------------------------------------------------------ settings in localStorage */
@@ -414,7 +415,7 @@ registerProcessor('snow67-out', SnowOut);`;
   /* ------------------------------------------------------------------ gallery */
   const gal = $('gallery');
   function thumbFor(code) {
-    if (!code || thumbs[code] || get(6) || get(5) !== code) return;
+    if (!code || thumbs[code] || get(6) || curCode() !== code) return;
     const c = document.createElement('canvas'); c.width = c.height = 160;
     drawFlake(c.getContext('2d'), 160);
     thumbs[code] = c.toDataURL('image/png');
@@ -423,16 +424,16 @@ registerProcessor('snow67-out', SnowOut);`;
   function drawGallery() {
     gal.textContent = '';
     for (let i = 0; i < get(26); i++) {
-      const code = get(100 + i), li = document.createElement('li');
+      const code = ex.wasm_code(1 + i), li = document.createElement('li');
       const ct = code ? codeText(code) : '';
       li.innerHTML = code
         ? `<img alt="" src="${thumbs[code] || 'icons/icon.svg'}" width="120" height="120" style="width:100%;height:auto;border-radius:50%"><span class="code">${ct}</span>` +
-          `<span class="small">${text(1, code >>> 29)}</span><div class="btns"><button type="button" data-a="grow" aria-label="Grow flake ${i + 1}, ${ct}">Grow</button>` +
+          `<span class="small">${text(1, (code % 4294967296) >>> 29)}</span><div class="btns"><button type="button" data-a="grow" aria-label="Grow flake ${i + 1}, ${ct}">Grow</button>` +
           `<button type="button" data-a="keep" aria-label="Replace flake ${i + 1} with the current flake">Keep here</button></div>`
         : `<span class="small">Slot ${i + 1} is empty</span><div class="btns"><button type="button" data-a="keep" aria-label="Keep the current flake in slot ${i + 1}">Keep here</button></div>`;
       li.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
         if (b.dataset.a === 'grow') { ensureAudio(); ex.wasm_load_code(code, 1); }
-        else { thumbFor(get(5)); ex.wasm_gallery_keep(i); drawGallery(); storeSave(); }
+        else { thumbFor(curCode()); ex.wasm_gallery_keep(i); drawGallery(); storeSave(); }
       }));
       gal.appendChild(li);
     }
@@ -462,7 +463,7 @@ registerProcessor('snow67-out', SnowOut);`;
     if (force || s !== lastCap) { $('caption').textContent = s; lastCap = s; }
   }
   function facts() {
-    const code = get(5);
+    const code = curCode();
     $('f-form').textContent = text(1, get(27));
     $('f-key').textContent = `${text(5, get(12))} ${text(6, get(13)).toLowerCase()}`;
     $('f-bpm').textContent = `${get(4)} bpm`;
@@ -513,14 +514,14 @@ registerProcessor('snow67-out', SnowOut);`;
     $('btn-grow').addEventListener('click', async () => { await ensureAudio(); ex.wasm_new_flake((Math.random() * 4294967295) >>> 0, 1); caption(true); });
     const load = async () => {
       const c = parseCode($('code').value);
-      if (!c) { $('caption').textContent = 'That code has a letter 6❄7 does not use. Codes use 0–9 and A–Z without I, L, O, U.'; return; }
+      if (!c) { $('caption').textContent = 'That is not a 6❄7 code. The 1st place is 0 to Q (the form and scale), the 2nd 0 to B (the key); codes use 0–9 and A–Z without I, L, O, U.'; return; }
       await ensureAudio(); ex.wasm_load_code(c, 1);
     };
     $('btn-load').addEventListener('click', load);
     $('code').addEventListener('keydown', (e) => { if (e.key === 'Enter') load(); });
     $('btn-share').addEventListener('click', async () => {
-      const url = `${location.origin}${location.pathname}#flake-${codeText(get(5))}`;
-      try { history.replaceState(null, '', url); } catch (e) { location.hash = `flake-${codeText(get(5))}`; }
+      const url = `${location.origin}${location.pathname}#flake-${codeText(curCode())}`;
+      try { history.replaceState(null, '', url); } catch (e) { location.hash = `flake-${codeText(curCode())}`; }
       try { await navigator.clipboard.writeText(url); $('caption').textContent = 'Link copied. Whoever opens it grows the same flake.'; }
       catch (e) { $('caption').textContent = `Share this link: ${url}`; }
     });
@@ -545,7 +546,7 @@ registerProcessor('snow67-out', SnowOut);`;
       let o = 44; for (const p of parts) for (let i = 0; i < p.length; i++, o += 2) v.setInt16(o, Math.round(p[i] * vol), true);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-      a.download = `6snowflake7-${codeText(get(5))}.wav`; a.click();
+      a.download = `6snowflake7-${codeText(curCode())}.wav`; a.click();
       $('caption').textContent = `Saved ${a.download}`;
     });
     addEventListener('hashchange', () => { if (loadFromHash()) caption(true); });
@@ -560,9 +561,9 @@ registerProcessor('snow67-out', SnowOut);`;
     if (now - lastDraw > 50) { lastDraw = now; drawScreen(); updateFm(); }
     if (growing !== lastGrowing) {   // (once grown, the new score starts a block later: describe it after that)
       lastGrowing = growing;
-      if (growing) caption(true); else { setTimeout(() => caption(true), 150); thumbFor(get(5)); }
+      if (growing) caption(true); else { setTimeout(() => caption(true), 150); thumbFor(curCode()); }
     }
-    if (get(5) !== lastCode && !growing) { lastCode = get(5); drawGallery(); }
+    if (curCode() !== lastCode && !growing) { lastCode = curCode(); drawGallery(); }
     if (now - lastSlow > 400) {
       lastSlow = now;
       facts(); syncSliders();

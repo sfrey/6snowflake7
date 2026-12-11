@@ -20,12 +20,12 @@ const audio = (frames) => {
 audio(44100 * 4);
 if (e.wasm_get(6)) fail('the first flake is still growing after 4 s');
 const buf = e.wasm_buf();
-new Uint8Array(e.memory.buffer, buf, 16).set(new TextEncoder().encode('18G-3ABC\0'));
-const code = e.wasm_parse_code(buf) >>> 0;
-if (!code) fail('could not parse 18G-3ABC');
+new Uint8Array(e.memory.buffer, buf, 16).set(new TextEncoder().encode('58G-3ABC\0'));
+const code = e.wasm_parse_code(buf);
+if (!code) fail('could not parse 58G-3ABC');
 e.wasm_load_code(code, 1);
 audio(44100 * 3);
-if ((e.wasm_get(5) >>> 0) !== code) fail('the loaded code is not the current one');
+if (e.wasm_code(0) !== code) fail('the loaded code is not the current one');
 if (!e.wasm_get(0)) fail('not playing after loading a code with play');
 const a = audio(44100 * 20);
 if (a.peak >= 32767) fail(`clipped (peak ${a.peak})`);

@@ -7,7 +7,7 @@
  * of a crystal, the sections are copies of one motif, each turned: transposed to follow the chords (rotation),
  * turned upside down in BRANCH (a mirror), lifted an octave in FACET. The last arm thins into air.
  *
- * A song is fully described by a 32-bit flake code (form, key, temperature, humidity, seed): the same code grows
+ * A song is fully described by a flake code (form, scale, key, temperature, humidity, seed): the same code grows
  * the same flake and plays the same song, here, in the browser, anywhere. sf_code_text() spells it as
  * "ABC-DEFG" (Crockford base 32).
  *
@@ -18,6 +18,8 @@
 #include <stdint.h>
 #include "sf_dsp.h"
 #include "sf_grow.h"
+
+typedef uint64_t sf_code_t;                     /* a flake code: 34 bits (sf_code_make) */
 
 enum { FM_LULLABY, FM_GLACIAL, FM_POP, FM_FLURRY, FM_AURORA, FM_BLIZZARD, FM_COUNT };
 enum { MD_IONIAN, MD_DORIAN, MD_LYDIAN, MD_AEOLIAN, MD_MIXO, MD_COUNT };
@@ -88,7 +90,7 @@ static const uint16_t SF_DRUMPAT[6][4] = {
 enum { TR_LEAD = 1, TR_PAD = 2, TR_BASS = 4, TR_DRUM = 8, TR_SPARK = 16, TR_CHOIR = 32 };
 
 typedef struct {
-    uint32_t code;
+    sf_code_t code;
     uint8_t form, key, mode, bpm, bars, chord_bars, kit, swing;
     uint16_t nsteps;
     uint8_t lead[SF_STEPS], lead_len[SF_STEPS];
@@ -106,30 +108,39 @@ static sf_score_t sf_scores[2] SF_POOL;
 
 /* ------------------------------------------------------------------------------------------------ codes */
 
-/* code: form 3 | key 4 | temp 5 | humid 5 | seed 15 = 32 bits */
-static uint32_t sf_code_make(uint32_t form, uint32_t key, uint32_t temp32, uint32_t humid32, uint32_t seed)
+/* code: scale 2 (bits 32..33) | form 3 | key 4 | temp 5 | humid 5 | seed 15. The low 32 bits are the flake and its
+ * melody (the composer's dice come from them); the scale only colours them, so one flake can be heard in all four */
+static sf_code_t sf_code_make(uint32_t form, uint32_t scale, uint32_t key, uint32_t temp32, uint32_t humid32, uint32_t seed)
 {
-    return (form % FM_COUNT) << 29 | (key % 12u) << 25 | (temp32 & 31u) << 20 | (humid32 & 31u) << 15 | (seed & 0x7FFFu);
+    return (sf_code_t)(scale & 3u) << 32 |
+           (uint32_t)((form % FM_COUNT) << 29 | (key % 12u) << 25 | (temp32 & 31u) << 20 | (humid32 & 31u) << 15 | (seed & 0x7FFFu));
 }
-#define SF_CODE_FORM(c) (((c) >> 29) % FM_COUNT)
-#define SF_CODE_KEY(c) ((((c) >> 25) & 15u) % 12u)
-#define SF_CODE_TEMP(c) (((c) >> 20) & 31u)
-#define SF_CODE_HUMID(c) (((c) >> 15) & 31u)
-#define SF_CODE_SEED(c) ((c) & 0x7FFFu)
+#define SF_CODE_LO(c) ((uint32_t)(c))
+#define SF_CODE_SCALE(c) ((uint32_t)((c) >> 32) & 3u)
+#define SF_CODE_FORM(c) ((SF_CODE_LO(c) >> 29) % FM_COUNT)
+#define SF_CODE_KEY(c) (((SF_CODE_LO(c) >> 25) & 15u) % 12u)
+#define SF_CODE_TEMP(c) ((SF_CODE_LO(c) >> 20) & 31u)
+#define SF_CODE_HUMID(c) ((SF_CODE_LO(c) >> 15) & 31u)
+#define SF_CODE_SEED(c) (SF_CODE_LO(c) & 0x7FFFu)
+/* the same flake with another form, key or seed (its scale and weather kept) */
+#define SF_CODE_WITH(c, form, key, seed) sf_code_make((form), SF_CODE_SCALE(c), (key), SF_CODE_TEMP(c), SF_CODE_HUMID(c), (seed))
+#define SF_NSCALES 4u
+static const uint8_t SF_SCALE_MODE[SF_NSCALES] = {MD_IONIAN, MD_LYDIAN, MD_DORIAN, MD_AEOLIAN};   /* bright .. dark */
+static const char *const SF_SCALE_NAMES[SF_NSCALES] = {"MAJOR", "LYDIAN", "DORIAN", "MINOR"};
 
 static const char SF_B32[] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-/* the code as text, "ABC-DEFG", one idea per place: A the form (0..5), B the key (0 = C .. B = B; 12 and up are kept
- * for scales), C the temperature and D the humidity (0..31 each), EFG the seed (15 bits). Inside, the same code is
- * packed into 32 bits (sf_code_make), so a saved or shared flake keeps its number. */
-static void sf_code_text(uint32_t code, char *s)
+/* the code as text, "ABC-DEFG", one idea per place: A the form and its scale (form x 4 + scale: 0..3 Lullaby in major,
+ * Lydian, Dorian, minor; 4..7 Glacial; .. Q Blizzard minor), B the key (0 = C .. B = B), C the temperature and D the
+ * humidity (0..31 each), EFG the seed (15 bits) */
+static void sf_code_text(sf_code_t code, char *s)
 {
     uint32_t seed = SF_CODE_SEED(code);
-    s[0] = SF_B32[SF_CODE_FORM(code)]; s[1] = SF_B32[SF_CODE_KEY(code)]; s[2] = SF_B32[SF_CODE_TEMP(code)];
+    s[0] = SF_B32[SF_CODE_FORM(code) * SF_NSCALES + SF_CODE_SCALE(code)]; s[1] = SF_B32[SF_CODE_KEY(code)]; s[2] = SF_B32[SF_CODE_TEMP(code)];
     s[3] = '-';
     s[4] = SF_B32[SF_CODE_HUMID(code)]; s[5] = SF_B32[seed >> 10]; s[6] = SF_B32[(seed >> 5) & 31u]; s[7] = SF_B32[seed & 31u];
     s[8] = 0;
 }
-static int sf_code_parse(const char *s, uint32_t *code)
+static int sf_code_parse(const char *s, sf_code_t *code)
 {
     uint32_t d[7], n = 0;
     for (; *s && n < 7u; s++) {
@@ -143,8 +154,8 @@ static int sf_code_parse(const char *s, uint32_t *code)
         if (v == 32u) return -1;
         d[n++] = v;
     }
-    if (n != 7u || d[0] >= FM_COUNT) return -1;   /* (a form that does not exist: not a code) */
-    *code = sf_code_make(d[0], d[1] % 12u, d[2], d[3], d[4] << 10 | d[5] << 5 | d[6]);
+    if (n != 7u || d[0] >= FM_COUNT * SF_NSCALES || d[1] >= 12u) return -1;   /* (no such form or key: not a code) */
+    *code = sf_code_make(d[0] / SF_NSCALES, d[0] % SF_NSCALES, d[1], d[2], d[3], d[4] << 10 | d[5] << 5 | d[6]);
     return 0;
 }
 
@@ -231,7 +242,7 @@ static void sf_make_motif(sf_motif_t *m, const sf_form_t *F, const uint8_t *prof
     if (last >= 0) m->len[last] = (uint8_t)sf_clamp(32 - last, 1, F->max_len);
 }
 
-static void sf_compose(sf_score_t *sc, uint32_t code, const sf_flake_t *fl)
+static void sf_compose(sf_score_t *sc, sf_code_t code, const sf_flake_t *fl)
 {
     const sf_form_t *F = &SF_FORMS[SF_CODE_FORM(code)];
     uint32_t key = SF_CODE_KEY(code);
@@ -240,14 +251,15 @@ static void sf_compose(sf_score_t *sc, uint32_t code, const sf_flake_t *fl)
     uint8_t prof[16], rprof[16];
     const uint8_t *prog;
 
-    sf_crng = 0x6A09E667u ^ (code * 2654435761u);
+    sf_crng = 0x6A09E667u ^ (SF_CODE_LO(code) * 2654435761u);
     if (!sf_crng) sf_crng = 1u;
     for (i = 0; i < 8u; i++) sf_cr();
 
     sc->code = code;
     sc->form = (uint8_t)SF_CODE_FORM(code);
     sc->key = (uint8_t)key;
-    sc->mode = F->modes[sf_crn(2)];
+    (void)sf_crn(2);                             /* (once the form chose its mode here: the dice stay in step) */
+    sc->mode = SF_SCALE_MODE[SF_CODE_SCALE(code)];
     sc->kit = F->kit;
     sc->swing = F->swing;
     sc->habit_name = (uint8_t)sf_nakaya(SF_CODE_TEMP(code), SF_CODE_HUMID(code));

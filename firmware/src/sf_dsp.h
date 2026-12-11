@@ -291,7 +291,11 @@ static void sf_voice_render(sf_voice_t *v, uint32_t vib_inc_q16)
     /* the pitch: bend (THAW) and the shimmer vibrato, which blooms after ~0.3 s */
     {
         uint32_t inc = (uint32_t)(((uint64_t)v->note_inc * sf_bend_q16) >> 16), vd;
-        int32_t depth = sf_p.vib;                /* 0..127 -> up to ~15 cents: a gentle sway, not a wobble */
+        /* 0..127 -> up to ~15 cents: a gentle sway, on the melody only (what you play and the lead). Pads, bass,
+         * choir and sparkles stay put: each voice sways at its own phase, and a whole chord of them wobbled.
+         * Not the choir habit either: the choir layer sings the same notes, and a swaying voice in unison with a
+         * steady one beats (Aurora's wobble) */
+        int32_t depth = ((v->layer == LY_LIVE || v->layer == LY_LEAD) && v->habit != HB_CHOIR) ? sf_p.vib : 0;
         if (v->age < 800u) depth = (depth * (int32_t)v->age) / 800;
         v->vib_ph += vib_inc_q16;
         vd = (uint32_t)(65536 + ((sf_sin(v->vib_ph) * depth) >> 13));
@@ -778,9 +782,11 @@ static void sf_master_render(int32_t *out)
                 sf_mlo[c] = sf_clamp(sf_mlo[c], -200000, 200000);
                 x = sf_mlo[c];
             }
-            sf_shelf_lp[c] += ((x - sf_shelf_lp[c]) * 21000) >> 15;   /* ~7 kHz */
-            x -= ((x - sf_shelf_lp[c]) * 6500) >> 15;                 /* the highs above it ~2 dB down */
-            sf_dc_y[c] = x - sf_dc_x[c] + ((sf_dc_y[c] * 32604 + 16384) >> 15);   /* (rounded: no creeping offset) */
+            /* (64-bit products: a loud mix runs well past full scale before the limiter, and at 65,867 the DC
+             * filter's 32-bit product wrapped round, flipping the wave's sign: a crackle) */
+            sf_shelf_lp[c] += (int32_t)(((int64_t)(x - sf_shelf_lp[c]) * 21000) >> 15);   /* ~7 kHz */
+            x -= (int32_t)(((int64_t)(x - sf_shelf_lp[c]) * 6500) >> 15);                 /* the highs above it ~2 dB down */
+            sf_dc_y[c] = x - sf_dc_x[c] + (int32_t)(((int64_t)sf_dc_y[c] * 32604 + 16384) >> 15);   /* (rounded: no creeping offset) */
             sf_dc_x[c] = x;
             x = sf_dc_y[c];
             a = x < 0 ? -x : x;

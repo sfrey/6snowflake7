@@ -5,7 +5,8 @@
   python3 tests/sf_analyze.py build/host/song.wav [--check | --quiet]
 
 --check fails (exit 1) when the sound breaks 6 Snowflake 7's listening rules: no clipping, not silent, peaks under
--0.5 dBFS, average loudness between -30 and -10 dBFS RMS while playing, not too bright (energy above 8 kHz)."""
+-0.5 dBFS, average loudness between -30 and -10 dBFS RMS while playing, not too bright (energy above 8 kHz), and no
+sample-to-sample leaps over 40000 (a wrapped-round number flips the wave: a crackle)."""
 import struct
 import sys
 import wave
@@ -40,6 +41,7 @@ def main():
     fs, mono, raw = read(path)
     peak = max(abs(v) for v in raw) if raw else 0
     clips = sum(1 for v in raw if abs(v) >= 32767)
+    leaps = sum(1 for a, b in zip(raw[::2], raw[2::2]) if abs(a - b) > 40000) + sum(1 for a, b in zip(raw[1::2], raw[3::2]) if abs(a - b) > 40000)
     secs = len(mono) // fs
     rows, loud = [], []
     for k in range(secs):
@@ -60,6 +62,7 @@ def main():
     if check:
         bad = []
         if clips: bad.append(f"{clips} clipped samples")
+        if leaps: bad.append(f"{leaps} sample leaps over 40000 (crackle)")
         if not loud: bad.append("silent")
         if peak > 31000: bad.append(f"peak {peak} > 31000")
         if loud and not (-30 <= avg <= -10): bad.append(f"average {avg:.1f} dBFS outside -30..-10")

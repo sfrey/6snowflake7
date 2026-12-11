@@ -26,7 +26,7 @@ complete source under the same licence too.
 
 ## The logo
 
-6❄7's logo (`web/icons/`) is a flake grown by 6❄7's own simulation (`tools/make_logo.mjs`, code `18G-3ABC`),
+6❄7's logo (`web/icons/`) is a flake grown by 6❄7's own simulation (`tools/make_logo.mjs`, code `58G-3ABC`),
 under the GPL like the rest. The Dinghy logo is not part of this tree.
 
 ## The science

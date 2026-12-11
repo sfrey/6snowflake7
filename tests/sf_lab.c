@@ -130,7 +130,7 @@ int main(int argc, char **argv)
         lab_render(3u * 44100u);
         lab_write(argv[3]);
     } else if (!strcmp(argv[1], "song") && argc >= 6) {
-        uint32_t code = (uint32_t)strtoul(argv[2], 0, 16);
+        sf_code_t code = (sf_code_t)strtoull(argv[2], 0, 16);
         int32_t a, b, c;
         lab_setup((uint32_t)atoi(argv[3]));
         sf_growth_params(SF_CODE_TEMP(code), SF_CODE_HUMID(code), SF_CODE_SEED(code), &a, &b, &c);
@@ -148,7 +148,8 @@ int main(int argc, char **argv)
                sf_scores[0].bpm, sf_scores[0].bars, sf_scores[0].nsteps, sf_flake.step, sf_flake.maxd, sf_flake.plate,
                sf_flake.density, sf_flake.branch);
     } else if (!strcmp(argv[1], "tail") && argc >= 4) {   /* play a song, stop it, and watch what keeps sounding */
-        uint32_t code = (uint32_t)strtoul(argv[2], 0, 16), s;
+        sf_code_t code = (sf_code_t)strtoull(argv[2], 0, 16);
+        uint32_t s;
         int32_t a, b, c;
         lab_setup((uint32_t)atoi(argv[3]));
         sf_growth_params(SF_CODE_TEMP(code), SF_CODE_HUMID(code), SF_CODE_SEED(code), &a, &b, &c);
@@ -170,7 +171,8 @@ int main(int argc, char **argv)
         }
         if (argc >= 5) lab_write(argv[4]);
     } else if (!strcmp(argv[1], "score") && argc >= 3) {   /* the score as text: chords, lead, bass, drums */
-        uint32_t code = (uint32_t)strtoul(argv[2], 0, 16), bar, st;
+        sf_code_t code = (sf_code_t)strtoull(argv[2], 0, 16);
+        uint32_t bar, st;
         int32_t a, b, c;
         const sf_score_t *sc = &sf_scores[0];
         char txt[12];
@@ -195,30 +197,34 @@ int main(int argc, char **argv)
             printf("\n");
         }
     } else if (!strcmp(argv[1], "codes")) {   /* the code text: every place means one thing, and it round-trips */
-        uint32_t f, k, t, h, s, n = 0, bad = 0, c2;
+        uint32_t f, sc, k, t, h, s, n = 0, bad = 0;
+        sf_code_t c2;
         char txt[12];
         for (f = 0; f < FM_COUNT; f++)
-            for (k = 0; k < 12u; k++)
-                for (t = 0; t < 32u; t += 3u)
-                    for (h = 0; h < 32u; h += 5u)
-                        for (s = 0; s < 0x8000u; s += 1237u) {
-                            uint32_t c = sf_code_make(f, k, t, h, s);
-                            sf_code_text(c, txt);
-                            n++;
-                            if (txt[0] != SF_B32[f] || txt[1] != SF_B32[k] || txt[2] != SF_B32[t] || txt[4] != SF_B32[h]
-                                || sf_code_parse(txt, &c2) || c2 != c) { if (bad++ < 5) printf("bad: %08x %s\n", c, txt); }
-                        }
-        if (sf_code_parse("6AB-CDEF", &c2) == 0) { printf("bad: a 7th form parsed\n"); bad++; }
+            for (sc = 0; sc < SF_NSCALES; sc++)
+                for (k = 0; k < 12u; k++)
+                    for (t = 0; t < 32u; t += 3u)
+                        for (h = 0; h < 32u; h += 5u)
+                            for (s = 0; s < 0x8000u; s += 1237u) {
+                                sf_code_t c = sf_code_make(f, sc, k, t, h, s);
+                                sf_code_text(c, txt);
+                                n++;
+                                if (txt[0] != SF_B32[f * 4u + sc] || txt[1] != SF_B32[k] || txt[2] != SF_B32[t] || txt[4] != SF_B32[h]
+                                    || SF_CODE_FORM(c) != f || SF_CODE_SCALE(c) != sc || SF_CODE_KEY(c) != k || SF_CODE_SEED(c) != s
+                                    || sf_code_parse(txt, &c2) || c2 != c) { if (bad++ < 5) printf("bad: %llx %s\n", (unsigned long long)c, txt); }
+                            }
+        if (sf_code_parse("RAB-CDEF", &c2) == 0) { printf("bad: a 25th form-and-scale parsed\n"); bad++; }
+        if (sf_code_parse("0CB-CDEF", &c2) == 0) { printf("bad: a 13th key parsed\n"); bad++; }
         printf("%u codes, %u bad\n", n, bad);
         return bad ? 1 : 0;
     } else if (!strcmp(argv[1], "text") && argc >= 3) {   /* hex code -> text, or text -> hex */
-        uint32_t c;
+        sf_code_t c;
         char txt[12];
         if (strchr(argv[2], '-') || strlen(argv[2]) == 7u) {
             if (sf_code_parse(argv[2], &c)) return 1;
-            printf("%08x\n", c);
+            printf("%llx\n", (unsigned long long)c);
         } else {
-            sf_code_text((uint32_t)strtoul(argv[2], 0, 16), txt);
+            sf_code_text((sf_code_t)strtoull(argv[2], 0, 16), txt);
             printf("%s\n", txt);
         }
     } else if (!strcmp(argv[1], "flakes")) {
@@ -228,7 +234,8 @@ int main(int argc, char **argv)
             for (t = 0; t < 32u; t += 3u)
                 for (h = 0; h < 32u; h += 3u)
                     for (s = 0; s < 3u; s++) {
-                        uint32_t code = sf_code_make(f, (t + h) % 12u, t, h, s * 9973u + t * 31u + h), i, notes = 0;
+                        sf_code_t code = sf_code_make(f, (t + s) % SF_NSCALES, (t + h) % 12u, t, h, s * 9973u + t * 31u + h);
+                        uint32_t i, notes = 0;
                         int32_t a, b, c;
                         sf_growth_params(t, h, s * 9973u + t * 31u + h, &a, &b, &c);
                         sf_grow_begin(a, b, c);
@@ -236,7 +243,7 @@ int main(int argc, char **argv)
                         if (sf_flake.step > worst) worst = sf_flake.step;
                         sf_compose(&sf_scores[0], code, &sf_flake);
                         for (i = 0; i < sf_scores[0].nsteps; i++) notes += sf_scores[0].lead[i] != 0;
-                        if (notes < 8u) printf("few notes: code %08x form %u t %u h %u: %u\n", code, f, t, h, notes);
+                        if (notes < 8u) printf("few notes: code %llx form %u t %u h %u: %u\n", (unsigned long long)code, f, t, h, notes);
                         n++;
                     }
         printf("%u flakes grown and composed; the slowest took %u steps\n", n, worst);

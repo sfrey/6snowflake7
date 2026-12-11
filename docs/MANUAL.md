@@ -23,7 +23,7 @@ To go back, install your previous firmware's `.fwsc` the same way.
 
 1. Switch on. A crystal nucleates on the splash screen (any key skips it), then a first flake grows.
 2. Press **PLAY**. The song starts at the centre of the flake. The arm that is playing glows amber, out to the tip.
-3. Hold **OCT+** for half a second: a surprise flake grows and plays. Its form, key, weather and seed are all random, and so are the preset and the lead voice, even if you dialled them yourself. The form and Habit Pad move to match it. (A key set with SEL + C4..B4 is kept.)
+3. Hold **OCT+** for half a second: a surprise flake grows and plays. Its form, scale, key, weather and seed are all random, and so are the preset and the lead voice, even if you dialled them yourself. The form and Habit Pad move to match it. (A key set with SEL + C4..B4 is kept.)
 4. Press **HOME** twice to see the **Habit Pad**, and turn knobs 1 and 2 to change the weather.
 
 ## How a flake becomes a song
@@ -99,18 +99,18 @@ Polar Night, Bentley.
 
 ## Flake codes
 
-Each flake has a code such as `18G-3ABC`, always shown at the right of the top bar (while a song plays, the arm
+Each flake has a code such as `58G-3ABC`, always shown at the right of the top bar (while a song plays, the arm
 shows too, such as `3/6`). The same code always grows the same flake and the same song. Each place means one thing:
 
 | Place | Means | Characters |
 |---|---|---|
-| 1st | form | 0 Lullaby, 1 Glacial, 2 Crystal Pop, 3 Flurry, 4 Aurora, 5 Blizzard |
+| 1st | form and scale | four in a row for each form, in the order major, Lydian, Dorian, minor: 0–3 Lullaby, 4–7 Glacial, 8–B Crystal Pop, C–F Flurry, G H J K Aurora, M N P Q Blizzard |
 | 2nd | key | 0 C, 1 C♯, 2 D, 3 D♯, 4 E, 5 F, 6 F♯, 7 G, 8 G♯, 9 A, A A♯, B B |
 | 3rd | temperature | 0–9, A–Z (32 steps across the Habit Pad) |
 | 4th | humidity | 0–9, A–Z (32 steps) |
 | 5th to 7th | seed | 32,768 flakes for each weather |
 
-So `18G-3ABC` is Glacial in G♯. Codes use 0–9 and A–Z without I, L, O and U. If you type I or L it is read as 1, and
+So `58G-3ABC` is Glacial in G♯ Lydian, and `68G-3ABC` is the same flake in G♯ Dorian. Codes use 0–9 and A–Z without I, L, O and U. If you type I or L it is read as 1, and
 O as 0. The preset and lead voice are not in the code, so a shared code plays with whatever sound is chosen.
 
 ## MIDI

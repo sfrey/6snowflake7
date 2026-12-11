@@ -40,17 +40,18 @@ typedef struct {
     uint8_t key_over, bpm_over, kit_over;
     uint8_t choir, evolve, motion, gal_sel;
     uint8_t arp_on, arp_rate, arp_shape, arp_oct;
-    uint32_t code;
-    uint32_t gallery[SF_NGAL];
+    sf_code_t code;
+    sf_code_t gallery[SF_NGAL];
     sf_patch_t patch;
 } sf_store_t;
-#define SF_STORE_VERSION 3u
+#define SF_STORE_VERSION 4u                     /* 4: 64-bit codes (form x scale) */
 #define SF_DICE_BLOB 7u                         /* the start-up dice (blob 7 of NBLOB) */
 
 static sf_store_t g;                            /* what survives a power-off */
 static sf_patch_t *const gp = &g.patch;
 static uint8_t g_page, g_dirty, g_touched = 255, g_save_pending, g_growing, g_grow_play, g_grow_draw;
-static uint32_t g_grow_code, g_toast_ms, g_flash_dirty_ms;
+static sf_code_t g_grow_code;
+static uint32_t g_toast_ms, g_flash_dirty_ms;
 static char g_toast[40];
 static uint32_t g_rng = 0x2545F491u;
 static uint32_t g_idle_ok;
@@ -144,7 +145,7 @@ static uint32_t sf_t32(void) { return gp->temp >> 2; }
 static uint32_t sf_h32(void) { return gp->humid >> 2; }
 
 /* grow a flake for a code; when it is grown, compose and (maybe) play */
-static void sf_grow_code(uint32_t code, uint32_t play)
+static void sf_grow_code(sf_code_t code, uint32_t play)
 {
     int32_t a, b, c;
     sf_growth_params(SF_CODE_TEMP(code), SF_CODE_HUMID(code), SF_CODE_SEED(code), &a, &b, &c);
@@ -165,7 +166,8 @@ static void sf_new_flake(uint32_t play)
     uint32_t form = sf_rand_m() % FM_COUNT;
     uint32_t key = g.key_over ? (uint32_t)g.key_over - 1u : sf_rand_m() % 12u;
     uint32_t t = (sf_rand_m() >> 7) & 31u, h = (sf_rand_m() >> 11) & 31u;
-    uint32_t code = sf_code_make(form, key, t, h, sf_rand_m() & 0x7FFFu);
+    uint32_t scale = (sf_rand_m() >> 9) % SF_NSCALES;
+    sf_code_t code = sf_code_make(form, scale, key, t, h, sf_rand_m() & 0x7FFFu);
     sf_load_preset((sf_rand_m() >> 8) % SF_NPRESETS);
     gp->hb_lead = SF_LEADS[(sf_rand_m() >> 8) % 5u];
     g.form = (uint8_t)form;
@@ -176,7 +178,7 @@ static void sf_new_flake(uint32_t play)
 }
 
 /* the same flake, another form or key: compose again, no growing */
-static void sf_recompose(uint32_t code, int32_t play)
+static void sf_recompose(sf_code_t code, int32_t play)
 {
     if (sf_seq_req) return;                      /* (the audio has not taken the last one yet) */
     sf_compose(&sf_scores[sf_seq_cur ^ 1u], code, &sf_flake);
@@ -295,7 +297,8 @@ static void sf_draw_main(void)
 static void sf_draw_top(void)
 {
     char left[32] = "", right[24] = "";
-    uint32_t code = g_growing ? g_grow_code : g.code, sec = 0;
+    sf_code_t code = g_growing ? g_grow_code : g.code;
+    uint32_t sec = 0;
     if (code) sf_code_text(code, right);
     if (sf_seq_playing && !g_growing) {
         const sf_score_t *sc = &sf_scores[sf_seq_cur];
@@ -440,7 +443,7 @@ static void sf_app_init(void)
 #endif
     lcd_fill(0, 0, 240, 240, C_BG);
     /* every start, a surprise flake (not played); the ones worth keeping are in the gallery */
-    g_rng ^= g.code * 2654435761u + g.gallery[0];
+    g_rng ^= SF_CODE_LO(g.code) * 2654435761u + SF_CODE_LO(g.gallery[0]) + (uint32_t)(g.code >> 32);
 #if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
     {   /* the FM-1 boots the same way every time (same clock, same saved settings), so the dice need a memory:
          * the last start's, kept in a blob of their own, so every start goes on to a new flake */
@@ -476,9 +479,9 @@ static void sf_turn_knob(uint32_t k, int32_t d)
     if (g_page == PG_HABIT && k < 2u) g_dirty |= D_MAIN;
     if (g_page == PG_GALLERY) g_dirty |= D_MAIN;
     if (kn->kind == K_FORM || kn->kind == K_KEY) {
-        uint32_t code = g.code;
+        sf_code_t code = g.code;
         uint32_t key = g.key_over ? (uint32_t)g.key_over - 1u : SF_CODE_KEY(code);
-        code = sf_code_make(g.form, key, SF_CODE_TEMP(code), SF_CODE_HUMID(code), SF_CODE_SEED(code));
+        code = SF_CODE_WITH(code, g.form, key, SF_CODE_SEED(code));
         if (!g_growing) sf_recompose(code, sf_seq_playing);
     }
 #ifdef FM1_LIVE_SUPPORT
@@ -536,7 +539,7 @@ static void sf_app_step(void)
                 else if (k >= 7u && k < 19u) {
                     g.key_over = (uint8_t)((53u + k) % 12u + 1u);
                     if (!g_growing)
-                        sf_recompose(sf_code_make(g.form, g.key_over - 1u, SF_CODE_TEMP(g.code), SF_CODE_HUMID(g.code), SF_CODE_SEED(g.code)), sf_seq_playing);
+                        sf_recompose(SF_CODE_WITH(g.code, g.form, g.key_over - 1u, SF_CODE_SEED(g.code)), sf_seq_playing);
                     sf_toast("KEY CHANGED");
                 }
                 g_held[k] = 0;
@@ -660,7 +663,7 @@ static void sf_app_step(void)
          ) != 0) {
         g.form = (uint8_t)((uint32_t)((int32_t)g.form + e + FM_COUNT * 4) % FM_COUNT);
         if (!g_growing)
-            sf_recompose(sf_code_make(g.form, SF_CODE_KEY(g.code), SF_CODE_TEMP(g.code), SF_CODE_HUMID(g.code), SF_CODE_SEED(g.code)), sf_seq_playing);
+            sf_recompose(SF_CODE_WITH(g.code, g.form, SF_CODE_KEY(g.code), SF_CODE_SEED(g.code)), sf_seq_playing);
         sf_toast(SF_FORMS[g.form].name);
     }
     if ((e = fm1_enc_take(ENC_ALGORITHM)
@@ -703,8 +706,8 @@ static void sf_app_step(void)
     if (sf_seq_ended) {
         sf_seq_ended = 0;
         if (g.evolve) {                         /* a sibling: the same weather, the next seed */
-            uint32_t c = g.code;
-            sf_grow_code(sf_code_make(SF_CODE_FORM(c), SF_CODE_KEY(c), SF_CODE_TEMP(c), SF_CODE_HUMID(c), SF_CODE_SEED(c) + 1u), 1);
+            sf_code_t c = g.code;
+            sf_grow_code(SF_CODE_WITH(c, SF_CODE_FORM(c), SF_CODE_KEY(c), SF_CODE_SEED(c) + 1u), 1);
         }
         g_dirty |= D_ALL;
     }
@@ -835,7 +838,7 @@ WASM_EXPORT uint32_t wasm_get(uint32_t id)
     case 2: return sc->nsteps;
     case 3: return sc->bars;
     case 4: return sf_bpm_over ? sf_bpm_over : sc->bpm;
-    case 5: return g.code;
+    case 5: return g.code != 0;                  /* (the code itself: wasm_code) */
     case 6: return g_growing;
     case 7: return sf_flake.step;
     case 8: return sf_flake.maxd;
@@ -860,7 +863,7 @@ WASM_EXPORT uint32_t wasm_get(uint32_t id)
     case 27: return sc->form;
     case 28: return g.arp_on;
     default:
-        if (id >= 100u && id < 100u + SF_NGAL) return g.gallery[id - 100u];
+        if (id >= 100u && id < 100u + SF_NGAL) return g.gallery[id - 100u] != 0;   /* (the codes: wasm_code) */
         return 0;
     }
 }
@@ -902,7 +905,7 @@ WASM_EXPORT const char *wasm_text(uint32_t id, uint32_t arg)
 {
     g_wtxt[0] = 0;
     switch (id) {
-    case 0: sf_code_text(arg ? arg : g.code, g_wtxt); break;
+    case 0: sf_code_text(g.code, g_wtxt); break;   /* (any code: wasm_code_text) */
     case 1: sf_cat(g_wtxt, SF_FORMS[arg % FM_COUNT].name, sizeof g_wtxt); break;
     case 2: sf_cat(g_wtxt, SF_SEC_NAMES[arg % 6u], sizeof g_wtxt); break;
     case 3: sf_cat(g_wtxt, SF_HABITS[arg % HB_COUNT].name, sizeof g_wtxt); break;
@@ -918,15 +921,19 @@ WASM_EXPORT const char *wasm_text(uint32_t id, uint32_t arg)
     }
     return g_wtxt;
 }
-WASM_EXPORT uint32_t wasm_parse_code(const char *s)
+/* codes cross to JavaScript as doubles (34 bits: exact in a double, and a plain number there) */
+WASM_EXPORT double wasm_parse_code(const char *s)
 {
-    uint32_t c = 0;
-    return sf_code_parse(s, &c) == 0 ? c : 0u;
+    sf_code_t c = 0;
+    return sf_code_parse(s, &c) == 0 ? (double)c : 0.0;
 }
+WASM_EXPORT double wasm_code(uint32_t which) { return (double)(which ? g.gallery[(which - 1u) % SF_NGAL] : g.code); }   /* 0 now, 1.. gallery */
+WASM_EXPORT const char *wasm_code_text(double c) { g_wtxt[0] = 0; if (c > 0) sf_code_text((sf_code_t)c, g_wtxt); return g_wtxt; }
 static char g_wbuf[32];
 WASM_EXPORT char *wasm_buf(void) { return g_wbuf; }
-WASM_EXPORT void wasm_load_code(uint32_t code, uint32_t play)
+WASM_EXPORT void wasm_load_code(double cd, uint32_t play)
 {
+    sf_code_t code = cd > 0 ? (sf_code_t)cd : 0u;
     if (!code) return;
     g.form = (uint8_t)SF_CODE_FORM(code);
     gp->temp = (uint8_t)(SF_CODE_TEMP(code) * 4u + 2u);
@@ -949,7 +956,7 @@ WASM_EXPORT void wasm_perf(uint32_t move, uint32_t down) { sf_perf_key(move, dow
 WASM_EXPORT void wasm_select_preset(uint32_t i) { sf_load_preset(i); sf_toast(gp->name); }
 WASM_EXPORT void wasm_set_page(uint32_t p) { g_page = (uint8_t)(p % PG_COUNT); g_dirty = D_ALL; }
 WASM_EXPORT void wasm_gallery_keep(uint32_t slot) { if (g.code) { g.gallery[slot % SF_NGAL] = g.code; g.gal_sel = (uint8_t)(slot % SF_NGAL); g_dirty |= D_MAIN; } }
-WASM_EXPORT void wasm_gallery_set(uint32_t slot, uint32_t code) { g.gallery[slot % SF_NGAL] = code; g_dirty |= D_MAIN; }
+WASM_EXPORT void wasm_gallery_set(uint32_t slot, double code) { g.gallery[slot % SF_NGAL] = code > 0 ? (sf_code_t)code : 0u; g_dirty |= D_MAIN; }
 WASM_EXPORT const uint16_t *wasm_flake_frz(void) { return sf_flake.frz; }
 WASM_EXPORT const uint16_t *wasm_flake_canon(void) { return sf_canon; }
 WASM_EXPORT const int8_t *wasm_flake_wx(void) { return sf_wx; }
@@ -976,7 +983,7 @@ WASM_EXPORT void wasm_store_loaded(void)
     if (g.version != SF_STORE_VERSION || g.form >= FM_COUNT) sf_defaults();
     if (g.oct < -2 || g.oct > 2) g.oct = 0;
     g_dirty = D_ALL;
-    g_rng ^= g.code * 2654435761u + fm1_ms;
+    g_rng ^= SF_CODE_LO(g.code) * 2654435761u + fm1_ms;
     if (!g_rng) g_rng = 0x2545F491u;
     sf_new_flake(0);
 }
