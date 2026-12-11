@@ -602,7 +602,7 @@ static int32_t sf_shelf_lp[2];
 static int32_t sf_lim_env = 0, sf_lim_gain = 32767;
 static int32_t sf_dc_x[2], sf_dc_y[2];
 static uint32_t sf_drip_t, sf_drip_ph, sf_drip_inc;
-static int32_t sf_drip_amp;
+static int32_t sf_drip_amp, sf_drip_a;
 static int32_t sf_form_gain = 32767;            /* each song form's loudness trim (the sequencer sets it) */
 static uint32_t sf_peak_meter;                   /* the loudest sample lately (for the tests and the screen) */
 
@@ -696,19 +696,19 @@ static void sf_fx_render(int32_t *out)
             sf_ps_w++;
             room_in += (sh * hex_mix) >> 15;
         }
-        /* CAVE: now and then, a drip */
+        /* CAVE: now and then, a soft drip far back in the cave (into the room only, never dry) */
         if (cave) {
             if (sf_drip_t) sf_drip_t--;
             else if (sf_awake > 16384) {
                 sf_drip_t = 154000u + (sf_rand_a() >> 17) * 7u;  /* every 3.5 .. 8.7 s */
-                sf_drip_amp = cave * 12;                       /* (6 dB under the first version) */
-                sf_drip_inc = sf_hz_inc(900u + (sf_rand_a() >> 22) * 4u);
+                sf_drip_amp = (cave * cave) / 48;               /* faint at the presets' 10..40, present only near full */
+                sf_drip_inc = sf_hz_inc(620u + (sf_rand_a() >> 23) * 2u);   /* 620 .. 1130 Hz, a steady pitch */
             }
-            if (sf_drip_amp > 4) {
+            if (sf_drip_amp > 1 || sf_drip_a > 1) {
                 sf_drip_ph += sf_drip_inc;
-                sf_drip_inc += sf_drip_inc >> 15;  /* the plink lifts a little (about a tone), no swoop */
-                room_in += (sf_sin(sf_drip_ph) * sf_drip_amp) >> 15;
-                sf_drip_amp -= sf_drip_amp >> 9;
+                sf_drip_a += (sf_drip_amp - sf_drip_a) >> 7;  /* a rounded onset (~3 ms), no click */
+                room_in += (sf_sin(sf_drip_ph) * sf_drip_a) >> 15;
+                sf_drip_amp -= (sf_drip_amp >> 10) + (sf_drip_amp > 0 ? 1 : 0);
             }
         }
         if (sf_p.freeze) room_in = 0;
