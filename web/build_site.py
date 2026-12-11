@@ -39,6 +39,7 @@ main { max-width: 960px; margin: 28px auto 64px; padding: 0 20px; }
 h1 { font-size: 28px; margin: 0 0 12px; color: #fff; }
 h2 { font-size: 20px; margin: 28px 0 10px; color: #cfe4fb; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px; }
 h3 { font-size: 16px; margin: 18px 0 8px; color: #ffc46b; }
+h2, h3 { scroll-margin-top: 96px; }                       /* (a link to a heading lands below the sticky bar) */
 p, li { color: #d6e4f3; font-size: 15px; }
 ul, ol { padding-left: 22px; }
 li { margin: 5px 0; }
@@ -58,6 +59,8 @@ th, td {
 }
 th { background: rgba(188, 214, 242, 0.12); color: #e6f1ff; font-weight: 700; }
 tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+blockquote { margin: 14px 0 20px; padding: 10px 14px; border-left: 4px solid #ffc46b; background: rgba(255,196,107,0.08); border-radius: 6px; }
+blockquote p { margin: 0; }
 .card {
   background: rgba(19, 36, 63, 0.95); border: 1px solid rgba(188, 214, 242, 0.25);
   border-radius: 14px; padding: 24px; max-width: 600px;
@@ -144,18 +147,38 @@ def md_to_html(md: str) -> str:
             close_lists(); out.append(f'<h2 id="{slug(st[3:])}">{md_inline(st[3:])}</h2>'); i += 1; continue
         if st.startswith("# "):
             close_lists(); out.append(f"<h1>{md_inline(st[2:])}</h1>"); i += 1; continue
+        def more(j):
+            """the lines that carry on this paragraph or list item (a hard-wrapped source line is not a new one)"""
+            parts = []
+            while j < len(lines):
+                t = lines[j].strip()
+                if (not t or t == "---" or t.startswith(("#", "- ", "|", "```", ">")) or re.match(r"^\d+\.\s", t)):
+                    break
+                parts.append(t)
+                j += 1
+            return parts, j
+        if st.startswith(">"):
+            close_lists()
+            parts = []
+            while i < len(lines) and lines[i].strip().startswith(">"):
+                parts.append(lines[i].strip()[1:].strip())
+                i += 1
+            out.append(f"<blockquote><p>{md_inline(' '.join(parts))}</p></blockquote>")
+            continue
         if st.startswith("- "):
             if in_ol: out.append("</ol>"); in_ol = False
             if not in_ul: out.append("<ul>"); in_ul = True
-            out.append(f"<li>{md_inline(st[2:])}</li>"); i += 1; continue
+            rest, i = more(i + 1)
+            out.append(f"<li>{md_inline(' '.join([st[2:]] + rest))}</li>"); continue
         m_ol = re.match(r"^\d+\.\s+(.*)$", st)
         if m_ol:
             if in_ul: out.append("</ul>"); in_ul = False
             if not in_ol: out.append("<ol>"); in_ol = True
-            out.append(f"<li>{md_inline(m_ol.group(1))}</li>"); i += 1; continue
+            rest, i = more(i + 1)
+            out.append(f"<li>{md_inline(' '.join([m_ol.group(1)] + rest))}</li>"); continue
         close_lists()
-        out.append(f"<p>{md_inline(st)}</p>")
-        i += 1
+        rest, i = more(i + 1)
+        out.append(f"<p>{md_inline(' '.join([st] + rest))}</p>")
     close_lists()
     return "\n".join(out)
 
