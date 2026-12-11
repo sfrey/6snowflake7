@@ -547,7 +547,10 @@ registerProcessor('snow67-out', SnowOut);`;
     pump();
     const growing = get(6);
     if (now - lastDraw > 50) { lastDraw = now; drawScreen(); updateFm(); }
-    if (growing !== lastGrowing) { lastGrowing = growing; caption(true); if (!growing) thumbFor(get(5)); }
+    if (growing !== lastGrowing) {   // (once grown, the new score starts a block later: describe it after that)
+      lastGrowing = growing;
+      if (growing) caption(true); else { setTimeout(() => caption(true), 150); thumbFor(get(5)); }
+    }
     if (get(5) !== lastCode && !growing) { lastCode = get(5); drawGallery(); }
     if (now - lastSlow > 400) {
       lastSlow = now;

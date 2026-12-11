@@ -155,14 +155,19 @@ static void sf_grow_code(uint32_t code, uint32_t play)
     g_dirty |= D_MAIN | D_BAR;
 }
 
-/* a new flake: everything in its code is a surprise (form, key, weather, seed); the form and the Habit Pad
- * follow it, so what you see is what grew. A key set with SEL + C4..B4 is kept. */
+/* a new flake: everything in its code is a surprise (form, key, weather, seed), and so are the sound preset and
+ * the lead voice (the ALGORITHM encoder's), whatever was dialled before; the form and the Habit Pad follow the
+ * code, so what you see is what grew. A key set with SEL + C4..B4 is kept. */
+static void sf_load_preset(uint32_t i);
+static const uint8_t SF_LEADS[5] = {HB_PLATE, HB_STELLAR, HB_NEEDLE, HB_COLUMN, HB_CHOIR};   /* (not pad or bass) */
 static void sf_new_flake(uint32_t play)
 {
     uint32_t form = sf_rand_m() % FM_COUNT;
     uint32_t key = g.key_over ? (uint32_t)g.key_over - 1u : sf_rand_m() % 12u;
     uint32_t t = (sf_rand_m() >> 7) & 31u, h = (sf_rand_m() >> 11) & 31u;
     uint32_t code = sf_code_make(form, key, t, h, sf_rand_m() & 0x7FFFu);
+    sf_load_preset((sf_rand_m() >> 8) % SF_NPRESETS);
+    gp->hb_lead = SF_LEADS[(sf_rand_m() >> 8) % 5u];
     g.form = (uint8_t)form;
     gp->temp = (uint8_t)(t * 4u + 2u);
     gp->humid = (uint8_t)(h * 4u + 2u);
@@ -285,36 +290,45 @@ static void sf_draw_main(void)
     }
 }
 
+/* the top bar: the flake's code is always at the right (the one growing, while it grows), so it can be read off
+ * and shared at any moment; the left says the page, or on FLAKE what the song is doing */
 static void sf_draw_top(void)
 {
-    char right[32] = "";
-    if (g_toast_ms) {
-        sf_draw_bar(g_toast, "", C_AMBER);
-        return;
-    }
-    if (g_growing) sf_cat(right, "GROWING...", sizeof right);
-    else if (sf_seq_playing) {
+    char left[32] = "", right[24] = "";
+    uint32_t code = g_growing ? g_grow_code : g.code, sec = 0;
+    if (code) sf_code_text(code, right);
+    if (sf_seq_playing && !g_growing) {
         const sf_score_t *sc = &sf_scores[sf_seq_cur];
-        uint32_t sec = sf_seq_step / ((uint32_t)sc->bars * 16u);
-        char n[4];
+        sec = sf_seq_step / ((uint32_t)sc->bars * 16u);
         if (sec > 5u) sec = 5u;
-        sf_cat(right, SF_SEC_NAMES[sec], sizeof right);
-        sf_cat(right, " ", sizeof right);
-        sf_utoa(n, sec + 1u);
-        sf_cat(right, n, sizeof right);
-        sf_cat(right, "/6", sizeof right);
-    } else if (g.code) {
-        char t[12];
-        sf_code_text(g.code, t);
-        sf_cat(right, t, sizeof right);
     }
-    if (g_page == PG_HOME && !g_growing && !sf_seq_playing) {
-        char left[24] = "";
-        sf_cat(left, SF_FORMS[g.form].name, sizeof left);
-        sf_draw_bar(left, right, C_ICE);
+    if (g_toast_ms) {                            /* a toast: the code stays if both fit */
+        if (text_w(&FONT_S, g_toast) + text_w(&FONT_S, right) + 12 > 228) right[0] = 0;
+        sf_draw_bar(g_toast, right, C_AMBER);
         return;
     }
-    sf_draw_bar(SF_PAGE_NAMES[g_page], right, C_ICE);
+    if (g_page == PG_HOME) {
+        if (g_growing) sf_cat(left, "GROWING...", sizeof left);
+        else if (sf_seq_playing) {
+            char n[4];
+            sf_cat(left, SF_SEC_NAMES[sec], sizeof left);
+            sf_cat(left, " ", sizeof left);
+            sf_utoa(n, sec + 1u);
+            sf_cat(left, n, sizeof left);
+            sf_cat(left, "/6", sizeof left);
+        } else sf_cat(left, SF_FORMS[g.form].name, sizeof left);
+    } else {
+        sf_cat(left, SF_PAGE_NAMES[g_page], sizeof left);
+        if (g_growing) sf_cat(right, " ...", sizeof right);
+        else if (sf_seq_playing) {
+            char n[4];
+            sf_cat(right, " ", sizeof right);
+            sf_utoa(n, sec + 1u);
+            sf_cat(right, n, sizeof right);
+            sf_cat(right, "/6", sizeof right);
+        }
+    }
+    sf_draw_bar(left, right, C_ICE);
 }
 
 static void sf_draw_bottom(void)

@@ -23,7 +23,7 @@ To go back, install your previous firmware's `.fwsc` the same way.
 
 1. Switch on. A crystal nucleates on the splash screen (any key skips it), then a first flake grows.
 2. Press **PLAY**. The song starts at the centre of the flake. The arm that is playing glows amber, out to the tip.
-3. Hold **OCT+** for half a second: a surprise flake grows and plays. Its form, key, weather and seed are all random, and the form and Habit Pad move to match it.
+3. Hold **OCT+** for half a second: a surprise flake grows and plays. Its form, key, weather and seed are all random, and so are the preset and the lead voice, even if you dialled them yourself. The form and Habit Pad move to match it. (A key set with SEL + C4..B4 is kept.)
 4. Press **HOME** twice to see the **Habit Pad**, and turn knobs 1 and 2 to change the weather.
 
 ## How a flake becomes a song
@@ -99,8 +99,8 @@ Polar Night, Bentley.
 
 ## Flake codes
 
-Each flake has a code such as `0RG-3ABC`, shown in the top bar when stopped. It holds the form, key, temperature,
-humidity and seed, so the same code always grows the same flake and the same song. Codes use 0–9 and A–Z without
+Each flake has a code such as `0RG-3ABC`, always shown at the right of the top bar (while a song plays, the arm shows too, such as `3/6`). It holds the form, key, temperature,
+humidity and seed, so the same code always grows the same flake and the same song. The preset and lead voice are not in the code, so a shared code plays with whatever sound is chosen. Codes use 0–9 and A–Z without
 I, L, O and U. If you type I or L it is read as 1, and O as 0.
 
 ## MIDI
