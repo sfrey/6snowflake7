@@ -150,3 +150,5 @@ button, .knob, .kbd, .fmb, #pad, #screen {
 }
 button { touch-action: manipulation; }           /* (no double-tap zoom on quick presses) */
 .kbd { touch-action: none; }                     /* (a slide along the keys plays them, it doesn't scroll) */
+.fmb button, .moves button { touch-action: none; }   /* (held buttons: a small slip of the finger doesn't cancel the press) */
+button:active { filter: brightness(1.3); }      /* every press shows */

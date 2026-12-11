@@ -244,7 +244,7 @@ registerProcessor('snow67-out', SnowOut);`;
     const down = () => { if (toggle) { ex.wasm_perf(i, 1); ex.wasm_perf(i, 0); return; } ex.wasm_perf(i, 1); b.setAttribute('aria-pressed', 'true'); };
     const up = () => { if (toggle) return; ex.wasm_perf(i, 0); b.setAttribute('aria-pressed', 'false'); };
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); down(); });
-    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, up);
     b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
     b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
     if (toggle) b.dataset.freeze = '1';
@@ -305,19 +305,28 @@ registerProcessor('snow67-out', SnowOut);`;
     kbd.setAttribute('aria-label', `Keyboard, ${portrait.matches ? 'C4 to C5' : 'F3 to G5'}. Focus it and use your computer keys.`);
   }
   buildKeys();
-  portrait.addEventListener('change', () => { setHeld(0); buildKeys(); });
+  portrait.addEventListener('change', () => { ptrKeys.clear(); kbdHeld = 0; setHeld(0); buildKeys(); });
   function setHeld(m) { held = m; ex.wasm_set_keys(m >>> 0); keyEls.forEach((el, k) => { if (el) el.classList.toggle('on', !!(m >>> k & 1)); }); }
-  let ptrKey = -1;
+  // each finger (or the mouse) holds its own key until it lifts, so chords work and no press is lost or left stuck
+  const ptrKeys = new Map();
+  const ptrHeld = () => { let m = 0; for (const k of ptrKeys.values()) m |= 1 << k; return m; };
+  let kbdHeld = 0;                                 // keys held from the computer keyboard
+  const syncKeys = () => setHeld(ptrHeld() | kbdHeld);
   // a long press plays or holds; it never opens the browser's menu
   document.addEventListener('contextmenu', (e) => { if (e.target.closest('button, .kbd, .knob, .fmb, #pad, #screen')) e.preventDefault(); });
-  kbd.addEventListener('pointerdown', (e) => { const k = +e.target.dataset.k; if (isNaN(k)) return; e.preventDefault(); kbd.focus({ preventScroll: true }); ensureAudio(); kbd.setPointerCapture(e.pointerId); ptrKey = k; setHeld(held | (1 << k)); });
-  kbd.addEventListener('pointermove', (e) => {
-    if (ptrKey < 0) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY), k = el && el.dataset ? +el.dataset.k : NaN;
-    if (!isNaN(k) && k !== ptrKey) { setHeld((held & ~(1 << ptrKey)) | (1 << k)); ptrKey = k; }
+  kbd.addEventListener('pointerdown', (e) => {
+    const k = +e.target.dataset.k; if (isNaN(k)) return;
+    e.preventDefault(); kbd.focus({ preventScroll: true }); ensureAudio();
+    try { kbd.setPointerCapture(e.pointerId); } catch (err) { /* (an old browser: the move events still come) */ }
+    ptrKeys.set(e.pointerId, k); syncKeys();
   });
-  const ptrUp = () => { if (ptrKey >= 0) setHeld(held & ~(1 << ptrKey)); ptrKey = -1; };
-  kbd.addEventListener('pointerup', ptrUp); kbd.addEventListener('pointercancel', ptrUp);
+  kbd.addEventListener('pointermove', (e) => {
+    if (!ptrKeys.has(e.pointerId)) return;
+    const el = document.elementFromPoint(e.clientX, e.clientY), k = el && el.dataset ? +el.dataset.k : NaN;
+    if (!isNaN(k) && k !== ptrKeys.get(e.pointerId)) { ptrKeys.set(e.pointerId, k); syncKeys(); }
+  });
+  const ptrUp = (e) => { if (ptrKeys.delete(e.pointerId)) syncKeys(); };
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) kbd.addEventListener(ev, ptrUp);
   const KEYMAP = { a: 7, w: 8, s: 9, e: 10, d: 11, f: 12, t: 13, g: 14, y: 15, h: 16, u: 17, j: 18, k: 19, o: 20, l: 21, p: 22, ';': 23 };
   kbd.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -326,10 +335,10 @@ registerProcessor('snow67-out', SnowOut);`;
     const k = KEYMAP[key];
     if (k === undefined) return;
     e.preventDefault();
-    if (!e.repeat) { ensureAudio(); setHeld(held | (1 << k)); }
+    if (!e.repeat) { ensureAudio(); kbdHeld |= 1 << k; syncKeys(); }
   });
-  kbd.addEventListener('keyup', (e) => { const k = KEYMAP[e.key.toLowerCase()]; if (k !== undefined) setHeld(held & ~(1 << k)); });
-  kbd.addEventListener('blur', () => setHeld(0));
+  kbd.addEventListener('keyup', (e) => { const k = KEYMAP[e.key.toLowerCase()]; if (k !== undefined) { kbdHeld &= ~(1 << k); syncKeys(); } });
+  kbd.addEventListener('blur', () => { kbdHeld = 0; syncKeys(); });   // (a finger still down keeps its key)
 
   /* ------------------------------------------------------------------ the FM-1's own controls */
   const FM_BTN = [['OCT−', 0], ['OCT+', 1], ['HOME', 8], ['FX', 2], ['EDIT', 6], ['ENV', 4], ['LFO', 5], ['SEQ', 11],
@@ -370,7 +379,7 @@ registerProcessor('snow67-out', SnowOut);`;
       const down = () => { ensureAudio(); ex.wasm_set_btn(id, 1); b.classList.add('held'); };
       const up = () => { ex.wasm_set_btn(id, 0); b.classList.remove('held'); };
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); down(); });
-      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+      for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, up);
       b.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); down(); } });
       b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') up(); });
       b.addEventListener('blur', () => { if (b.classList.contains('held')) up(); });
