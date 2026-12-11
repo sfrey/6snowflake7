@@ -6,23 +6,24 @@
 | New flake | hold OCT+ |
 | Weather | HOME, HOME (Habit Pad): knob 1 TEMP, knob 2 HUMID |
 | Form / lead voice / preset | SELECT / ALGORITHM / PRESETS encoders |
-| Keep a flake | REC (see them: SEQ, SEQ, SEQ) |
+| Keep a flake | REC (see them: SEQ ×4) |
 | Save | SAVE |
 | Lab note | tap SEL |
 
 | Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
-| FLAKE, HABIT PAD (HOME) | TEMP | HUMID | GROW | SNOW |
+| FLAKE, HABIT PAD (HOME) | TEMP | HUMID | GROW | VOLUME |
 | WEATHER I (FX) | RIME | HEXAD | KOCH | LAKE |
 | WEATHER II (FX, FX) | SNOW | CAVE | WIND | DECAY |
 | VOICE (EDIT) | LEAD | PAD | SPARK | BASS |
 | ENVELOPE (ENV) | ATK | DEC | SUS | REL |
 | SHIMMER (LFO) | VIB | RATE | SPIN | TWINKLE |
-| SONG (SEQ) | FORM | BPM | KEY | KIT |
-| MIX (SEQ, SEQ) | LEAD | PAD | BASS | DRUMS |
-| GALLERY (SEQ ×3) | SLOT | PLAY grows | REC keeps | |
+| SONG (SEQ) | FORM | SCALE | KEY | BPM |
+| MIX (SEQ ×2) | LEAD | PAD | BASS | CHOIR |
+| DRUMS (SEQ ×3) | KIT | DRUMS | | |
+| GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | |
 | FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
-| GLOBAL (GLO) | MIDI | CHOIR | EVOLVE | MOTION |
+| GLOBAL (GLO) | MIDI | EVOLVE | MOTION | |
 
 | Hold SEL + | |
 | --- | --- |

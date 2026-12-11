@@ -5,7 +5,7 @@
   const SR = 44100, CHUNK = 512;
   const $ = (id) => document.getElementById(id);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PG = { HOME: 0, HABIT: 1, W1: 2, W2: 3, VOICE: 4, ENV: 5, SHIM: 6, SONG: 7, MIX: 8, GALLERY: 9, ARP: 10, GLOBAL: 11 };
+  const PG = { HOME: 0, HABIT: 1, W1: 2, W2: 3, VOICE: 4, ENV: 5, SHIM: 6, SONG: 7, MIX: 8, DRUMS: 9, GALLERY: 10, ARP: 11, GLOBAL: 12 };
   const BTN = { OCT_DOWN: 0, OCT_UP: 1 };
   const STORE_KEY = 'sixfold-store-v3', THUMB_KEY = 'sixfold-thumbs';
 
@@ -181,7 +181,7 @@ registerProcessor('snow67-out', SnowOut);`;
 
   /* ------------------------------------------------------------------ the Habit Pad */
   const pad = $('pad'), px = pad.getContext('2d');
-  const NK_COL = ['#5d86b8', '#000000', '#6c9aa3', '#9fb7d9', '#cfe1f5', '#7ea6cf'];
+  const NK_COL = ['#5d86b8', '#3496b0', '#6c9aa3', '#9fb7d9', '#cfe1f5', '#7ea6cf'];
   let padBg = null;
   function padBackground() {
     const W = pad.width, H = pad.height, img = px.createImageData(W, H), names = {};
@@ -231,7 +231,14 @@ registerProcessor('snow67-out', SnowOut);`;
     l.innerHTML = `<input type="radio" name="form" value="${i}"><span></span>`;
     forms.appendChild(l);
   }
-  forms.addEventListener('change', (e) => { knobSet(PG.SONG, 0, +e.target.value); caption(true); });
+  forms.addEventListener('change', (e) => { knobSet(PG.SONG, 0, +e.target.value); setTimeout(() => caption(true), 150); });
+  const scales = $('scales');                    // major, Lydian, Dorian, minor: the same flake in another light
+  for (let i = 0; i < 4; i++) {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="radio" name="scale" value="${i}"><span>${['Major', 'Lydian', 'Dorian', 'Minor'][i]}</span>`;
+    scales.appendChild(l);
+  }
+  scales.addEventListener('change', (e) => { knobSet(PG.SONG, 1, +e.target.value); setTimeout(() => caption(true), 150); });
 
   const MOVES = [
     ['Permafrost', 'freeze the rooms (toggle)', true], ['Thaw', 'everything droops and darkens'],
@@ -271,10 +278,23 @@ registerProcessor('snow67-out', SnowOut);`;
     inp.addEventListener('input', () => { knobSet(pg, k, +inp.value); show(); if (pg === PG.HOME) drawPad(); });
     sliders.push({ inp, pg, k, show, kind });
   }
+  // the sound, grouped and named as on the FM-1's pages (the button that opens each page in brackets)
+  const SOUND_GROUPS = [
+    [PG.W1, 'Weather I (FX)', [0, 1, 2, 3]], [PG.W2, 'Weather II (FX, FX)', [0, 1, 2, 3]],
+    [PG.SHIM, 'Shimmer (LFO)', [0, 1, 2, 3]], [PG.MIX, 'Mix (SEQ, SEQ)', [0, 1, 2, 3]],
+    [PG.DRUMS, 'Drums (SEQ ×3)', [0, 1]], [PG.HOME, 'Flake (HOME)', [2]],
+  ];
+  const SOUND_NOTES = { [`${PG.HOME}-2`]: 'how fast the flake grows, and how bright' };
   function buildPedals() {
     const pedals = $('pedals');
-    for (const [pg, k] of [[PG.W1, 0], [PG.W1, 1], [PG.W1, 2], [PG.W1, 3], [PG.W2, 0], [PG.W2, 1], [PG.W2, 2], [PG.W2, 3], [PG.HOME, 2]])
-      slider(pedals, pg, k, pg === PG.HOME ? 'how fast the flake grows, and how bright' : PEDAL_NOTES[cstr(ex.wasm_knob_label(pg, k))]);
+    for (const [pg, name, ks] of SOUND_GROUPS) {
+      const g = document.createElement('div'); g.className = 'group';
+      g.innerHTML = `<h3>${name}</h3>`;
+      const box = document.createElement('div'); box.className = 'sliders'; g.appendChild(box);
+      for (const k of ks) slider(box, pg, k, SOUND_NOTES[`${pg}-${k}`] || PEDAL_NOTES[cstr(ex.wasm_knob_label(pg, k))]);
+      pedals.appendChild(g);
+    }
+    slider($('outvol'), PG.HOME, 3);              // the FM-1's VOLUME (FLAKE page, knob 4)
   }
   function syncSliders() {
     for (const s of sliders) {
@@ -442,12 +462,12 @@ registerProcessor('snow67-out', SnowOut);`;
   /* ------------------------------------------------------------------ deep controls */
   function buildDeep() {
     const deep = $('deep');
-    for (const pg of [PG.VOICE, PG.ENV, PG.SHIM, PG.SONG, PG.MIX, PG.ARP, PG.GLOBAL]) {
+    for (const pg of [PG.SONG, PG.VOICE, PG.ENV, PG.ARP, PG.GLOBAL]) {
       const h = document.createElement('h3'); h.textContent = text(9, pg); deep.appendChild(h);
       const box = document.createElement('div'); box.className = 'sliders'; deep.appendChild(box);
       for (let k = 0; k < 4; k++) {
-        if (pg === PG.SONG && k === 0) continue;    // the form has its own chips
-        if (pg === PG.GLOBAL && k >= 2) continue;   // evolve and motion are checkboxes
+        if (pg === PG.SONG && k <= 1) continue;     // the form and scale have their own chips
+        if (pg === PG.GLOBAL && k >= 1) continue;   // evolve and motion are checkboxes
         slider(box, pg, k);
       }
     }
@@ -479,8 +499,9 @@ registerProcessor('snow67-out', SnowOut);`;
     forms.querySelectorAll('span').forEach((sp, i) => { sp.textContent = text(1, i).toLowerCase().replace(/^\w/, (c) => c.toUpperCase()); });
     $('preset').value = String(get(11));
     $('habit').value = String(knob(PG.VOICE, 0));
-    $('evolve').checked = !!knob(PG.GLOBAL, 2);
-    $('motion').checked = !!knob(PG.GLOBAL, 3);
+    $('evolve').checked = !!knob(PG.GLOBAL, 1);
+    $('motion').checked = !!knob(PG.GLOBAL, 2);
+    scales.querySelectorAll('input').forEach((r) => { r.checked = +r.value === knob(PG.SONG, 1); });
     const fz = moves.querySelector('[data-freeze]');
     fz.setAttribute('aria-pressed', get(20) ? 'true' : 'false');
     scr.setAttribute('aria-label', get(6) ? 'The FM-1 screen: a snow crystal, growing' :
@@ -531,9 +552,8 @@ registerProcessor('snow67-out', SnowOut);`;
     const hs = $('habit');
     for (let i = 0; i < 7; i++) hs.add(new Option(text(3, i).toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()), String(i)));
     hs.addEventListener('change', () => knobSet(PG.VOICE, 0, +hs.value));
-    $('evolve').addEventListener('change', (e) => knobSet(PG.GLOBAL, 2, e.target.checked ? 1 : 0));
-    $('motion').addEventListener('change', (e) => knobSet(PG.GLOBAL, 3, e.target.checked ? 1 : 0));
-    $('vol').addEventListener('input', (e) => { vol = e.target.value / 100; });
+    $('evolve').addEventListener('change', (e) => knobSet(PG.GLOBAL, 1, e.target.checked ? 1 : 0));
+    $('motion').addEventListener('change', (e) => knobSet(PG.GLOBAL, 2, e.target.checked ? 1 : 0));
     $('btn-rec').addEventListener('click', async (e) => {
       const b = e.currentTarget;
       if (!rec) { await ensureAudio(); rec = []; b.textContent = 'Stop and save the WAV'; b.setAttribute('aria-pressed', 'true'); return; }
@@ -583,7 +603,7 @@ registerProcessor('snow67-out', SnowOut);`;
     ex.wasm_init();
     storeLoad();
     let fresh = true; try { fresh = !localStorage.getItem(STORE_KEY); } catch (e) { /* no storage */ }
-    if (reduceMotion && fresh) knobSet(PG.GLOBAL, 3, 0);
+    if (reduceMotion && fresh) knobSet(PG.GLOBAL, 2, 0);
     if (!loadFromHash()) ex.wasm_new_flake((Math.random() * 4294967295) >>> 0, 0);   // a surprise flake each visit
     buildGeo(); padBackground(); drawPad();
     buildPedals(); buildDeep(); buildFm(); wire(); drawGallery(); facts(); syncSliders(); caption(true);

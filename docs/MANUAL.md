@@ -3,7 +3,7 @@
 6❄7 ("6 Snowflake 7") turns the M-VAVE FM-1 into a snow-crystal music box. You choose the weather, a flake grows,
 and the flake plays as a song. Everything below also works in the browser studio, which runs the same code.
 
-> **Beta 0.1, untested on devices.** 6❄7 has been tested on computers and in browsers, but not yet on a real FM-1.
+> **Beta 0.2, untested on devices.** 6❄7 has been tested on computers and in browsers, but not yet on a real FM-1.
 > Flashing custom firmware is at your own risk. Back up first, and please report what happens.
 
 ## Before you flash
@@ -21,7 +21,8 @@ To go back, install your previous firmware's `.fwsc` the same way.
 
 ## The first minute
 
-1. Switch on. A crystal nucleates on the splash screen (any key skips it), then a first flake grows.
+1. Switch on. A crystal nucleates on the splash screen, with the version under the name (any key skips it), then a
+   surprise flake grows.
 2. Press **PLAY**. The song starts at the centre of the flake. The arm that is playing glows amber, out to the tip.
 3. Hold **OCT+** for half a second: a surprise flake grows and plays. Its form, scale, key, weather and seed are all random, and so are the preset and the lead voice, even if you dialled them yourself. The form and Habit Pad move to match it. (A key set with SEL + C4..B4 is kept.)
 4. Press **HOME** twice to see the **Habit Pad**, and turn knobs 1 and 2 to change the weather.
@@ -57,14 +58,14 @@ TEMP also makes the voices glassier (colder stretches the overtones); HUMID brig
 | --- | --- |
 | PLAY | play / stop; on the GALLERY page, grow the selected flake |
 | OCT− / OCT+ | the keyboard's octave; **hold OCT+** for a new flake |
-| HOME | FLAKE page, press again for the HABIT PAD |
+| HOME | FLAKE page, press again for the HABIT PAD (both: temperature, humidity, grow, volume) |
 | FX | WEATHER I (Rime, Hexad, Koch, Lake), again for WEATHER II (Snow, Cave, Wind, Decay) |
 | EDIT | VOICE: the habit of the lead, pad, sparkle and bass |
 | ENV | ENVELOPE: attack, decay, sustain, release |
 | LFO | SHIMMER: vibrato, its rate, spin (stereo motion), twinkle |
-| SEQ | SONG (form, tempo, key, kit), MIX (levels), GALLERY, in turn |
+| SEQ | SONG (form, scale, key, tempo), MIX (lead, pad, bass, choir), DRUMS (kit, drum level), GALLERY, in turn |
 | ARP | FLURRY ARP: on/off, rate, shape (up, down, Koch), octaves |
-| GLO | GLOBAL: MIDI channel, choir level, evolve, moving pictures |
+| GLO | GLOBAL: MIDI channel, evolve, moving pictures |
 | REC | keep the current flake in the gallery |
 | SAVE | save everything to flash (waits until the song stops) |
 | SEL (tap) | a lab note: the flake's habit, temperature and how much of it is ice |
@@ -83,6 +84,28 @@ The three encoders: **SELECT** changes the form, **ALGORITHM** the lead habit, *
 | A♯3 | Hush: the drums step out while held |
 | C4 … B4 | the song's key |
 
+## Pages and knobs
+
+The four knobs under the screen change with the page. The page's name and the flake code are always in the top bar.
+
+| Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
+| --- | --- | --- | --- | --- |
+| FLAKE, HABIT PAD (HOME) | TEMP | HUMID | GROW | VOLUME |
+| WEATHER I (FX) | RIME | HEXAD | KOCH | LAKE |
+| WEATHER II (FX, FX) | SNOW | CAVE | WIND | DECAY |
+| VOICE (EDIT) | LEAD | PAD | SPARK | BASS |
+| ENVELOPE (ENV) | ATK | DEC | SUS | REL |
+| SHIMMER (LFO) | VIB | RATE | SPIN | TWINKLE |
+| SONG (SEQ) | FORM | SCALE | KEY | BPM |
+| MIX (SEQ ×2) | LEAD | PAD | BASS | CHOIR |
+| DRUMS (SEQ ×3) | KIT | DRUMS | | |
+| GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | |
+| FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
+| GLOBAL (GLO) | MIDI | EVOLVE | MOTION | |
+
+FORM, SCALE and KEY regrow the song from the same seed, so you hear the same flake in another form, scale or key.
+VOLUME is the master volume (it is saved with SAVE).
+
 ## Voices (habits)
 
 Music Box, Stellar (the modes of a struck bar), Glass, Column (odd harmonics, woody), Fern Pad (slowly blooming),
@@ -90,7 +113,7 @@ Glacier (deep and slow), Choir (a "hoo" that opens to "aah" through the song).
 
 ## Kits
 
-Crunch, Icicle, Lake Song, Hush, Crackle, Avalanche. Each form picks one; SONG → KIT overrides it.
+Crunch, Icicle, Lake Song, Hush, Crackle, Avalanche. Each form picks one; DRUMS → KIT overrides it.
 
 ## Presets
 
@@ -120,7 +143,9 @@ notes off. Your keys are sent out on the MIDI channel set on GLOBAL.
 
 ## The browser studio
 
-Open it at [sfrey.github.io/6snowflake7](https://sfrey.github.io/6snowflake7/). It adds a large flake view, a
+Open it at [sfrey.github.io/6snowflake7](https://sfrey.github.io/6snowflake7/). Play and Grow sit right under the screen, the
+form and scale are buttons beside the Habit Pad, and the Sound sliders are grouped and named like the FM-1's pages
+(the output volume is the FLAKE page's VOLUME). It adds a large flake view, a
 draggable Habit Pad (arrow keys move it, Shift for big steps), the moves as buttons, the gallery with pictures,
 share links (`#flake-CODE`), a WAV recorder, and a spoken caption of what is playing. Your computer keys play while
 the on-screen keyboard has focus: A to K are the white keys, W E T Y U the black ones, Z and X change the octave.
@@ -136,3 +161,21 @@ Settings and the gallery are kept in your browser.
 
 Report problems and ideas on the [issues page](https://github.com/sfrey/6snowflake7/issues). Say whether it was
 the FM-1 or the browser, and include the flake code.
+
+## What's new in v0.2 beta
+
+Still a beta, and still untested on devices.
+
+- **Every new flake is a full surprise.** Holding OCT+ (or each start of the FM-1 or the studio) rolls the form,
+  scale, key, weather and seed, and also the preset and the lead voice. A key set with SEL + C4..B4 is kept.
+- **Four scales for every form:** major, Lydian, Dorian and minor, on SONG → SCALE and in the flake code.
+- **New flake codes,** one idea per place: form and scale, key, temperature, humidity, seed. Codes from v0.1 do
+  not grow the same flakes.
+- **The flake code is always on screen,** at the right of the top bar.
+- **New page layout:** SCALE on SONG, CHOIR on MIX, a new DRUMS page (KIT, DRUMS), and master VOLUME on the FLAKE
+  page. The version is on the splash screen.
+- **Cleaner sound:** a crackle in Glacial (three separate clicks) and wobble in Aurora fixed, calmer vibrato and
+  twinkle, a louder SEED arm, a softer and rarer cave drip, and wind that stops with the song.
+- **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a gallery
+  8 or 4 across, and presses that never select text or get lost on touch screens. The Habit Pad's NEEDLE region
+  is teal, as on the FM-1.

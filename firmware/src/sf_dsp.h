@@ -94,6 +94,7 @@ typedef struct {
     uint8_t atk, dec, sus, rel;                 /* the live envelope */
     uint8_t vib, vib_rate, spin, twinkle;       /* SHIMMER */
     uint8_t lvl_lead, lvl_pad, lvl_bass, lvl_drum, lvl_choir;
+    uint8_t volume;                             /* the master level, 0..127 (127: as made) */
     uint8_t live_habit;
     uint8_t freeze;                             /* PERMAFROST latched */
     uint8_t thaw, gust, hush;                   /* momentary moves */
@@ -816,6 +817,7 @@ static void sf_master_render(int32_t *out)
     else sf_lim_env -= (sf_lim_env >> 9) + 1;
     {
         static int32_t held[2u * SF_BLK];
+        int32_t vol = (int32_t)sf_p.volume * sf_p.volume * 2 + (sf_p.volume == 127u ? 509 : 0);   /* (127: exactly 1) */
         int32_t g = sf_lim_env > 26000 ? (int32_t)((26000u * 32767u) / (uint32_t)sf_lim_env) : 32767;
         int32_t g0 = sf_lim_gain, dg;
         if (g > g0) g = g0 + ((g - g0) >> 4);   /* up: slowly */
@@ -835,7 +837,7 @@ static void sf_master_render(int32_t *out)
                     x = x < 0 ? -ax : ax;
                 }
                 if ((uint32_t)ax > sf_peak_meter) sf_peak_meter = (uint32_t)ax;
-                out[2u * i + c] = x;
+                out[2u * i + c] = (int32_t)(((int64_t)x * vol) >> 15);
             }
         }
         sf_lim_gain = g;

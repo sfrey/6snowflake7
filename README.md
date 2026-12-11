@@ -5,7 +5,7 @@ same code in your browser). You set the weather, a flake grows on screen, and th
 is one section of the song, read from the centre out.
 
 > [!WARNING]
-> **Beta 0.1, untested on devices.** 6❄7 builds and passes all of its checks on computers and in browsers, but it
+> **Beta 0.2, untested on devices.** 6❄7 builds and passes all of its checks on computers and in browsers, but it
 > has **not yet been flashed on a real FM-1**. Back up your FM-1's factory flash before you try it, and please report
 > what happens.
 
@@ -22,7 +22,8 @@ is one section of the song, read from the centre out.
 - **The flake is the score.** The width of an arm along its length becomes the melody's contour, the side branches
   become sparkle ornaments, how solid the crystal is sets the tempo, and the six arms are the six sections:
   SEED, PLATE, ARM, BRANCH (the motif mirrored), FACET (an octave up) and SUBLIME (it thins and comes home).
-- **Six forms:** Lullaby, Glacial, Crystal Pop, Flurry, Aurora, Blizzard.
+- **Six forms in four scales:** Lullaby, Glacial, Crystal Pop, Flurry, Aurora, Blizzard, each in major, Lydian,
+  Dorian or minor.
 - **Seven voices, called habits:** Music Box, Stellar (a ringing bar), Glass, Column, Fern Pad, Glacier, Choir.
 - **Six winter drum kits:** Crunch (boots on snow), Icicle, Lake Song (the "pew" of lake ice), Hush, Crackle, Avalanche.
 - **Weather pedals:** Rime, Hexad (an octave-and-fifth shimmer), Koch (echoes at 1/3 and 1/9 of the beat), Lake,
@@ -32,6 +33,13 @@ is one section of the song, read from the centre out.
 - **The Bentley gallery** keeps eight flakes, named for Wilson Bentley, who photographed snowflakes for 46 winters.
 - **Accessible:** FM-1 Live screen reader support on the hardware; in the browser, every control works from the
   keyboard, there is a live spoken caption of what is playing, and the motion can be switched off.
+
+## New in v0.2 beta
+
+Full-surprise flakes (form, scale, key, weather, seed, preset, lead voice), four scales per form, new flake codes,
+the code always on screen, a new page layout with master VOLUME and a DRUMS page, the version on the splash screen,
+and cleaner sound (Glacial's crackle and Aurora's wobble fixed). The studio's controls now follow the FM-1's pages.
+See [What's new](docs/MANUAL.md#whats-new-in-v02-beta). Still untested on devices.
 
 ## Try it
 

@@ -29,9 +29,10 @@ static void app_idle(void);
 
 /* ------------------------------------------------------------------------------------------------ state */
 
-enum { PG_HOME, PG_HABIT, PG_W1, PG_W2, PG_VOICE, PG_ENV, PG_SHIM, PG_SONG, PG_MIX, PG_GALLERY, PG_ARP, PG_GLOBAL, PG_COUNT };
+enum { PG_HOME, PG_HABIT, PG_W1, PG_W2, PG_VOICE, PG_ENV, PG_SHIM, PG_SONG, PG_MIX, PG_DRUMS, PG_GALLERY, PG_ARP, PG_GLOBAL, PG_COUNT };
 static const char *const SF_PAGE_NAMES[PG_COUNT] = {
-    "FLAKE", "HABIT PAD", "WEATHER I", "WEATHER II", "VOICE", "ENVELOPE", "SHIMMER", "SONG", "MIX", "GALLERY", "FLURRY ARP", "GLOBAL"};
+    "FLAKE", "HABIT PAD", "WEATHER I", "WEATHER II", "VOICE", "ENVELOPE", "SHIMMER", "SONG", "MIX", "DRUMS", "GALLERY", "FLURRY ARP",
+    "GLOBAL"};
 
 #define SF_NGAL 8u
 typedef struct {
@@ -40,11 +41,12 @@ typedef struct {
     uint8_t key_over, bpm_over, kit_over;
     uint8_t choir, evolve, motion, gal_sel;
     uint8_t arp_on, arp_rate, arp_shape, arp_oct;
+    uint8_t scale, volume;                       /* the scale now (as the form), the master level */
     sf_code_t code;
     sf_code_t gallery[SF_NGAL];
     sf_patch_t patch;
 } sf_store_t;
-#define SF_STORE_VERSION 4u                     /* 4: 64-bit codes (form x scale) */
+#define SF_STORE_VERSION 5u                     /* 4: 64-bit codes (form x scale); 5: scale, volume */
 #define SF_DICE_BLOB 7u                         /* the start-up dice (blob 7 of NBLOB) */
 
 static sf_store_t g;                            /* what survives a power-off */
@@ -80,21 +82,22 @@ static void sf_toast(const char *s)
 
 /* ------------------------------------------------------------------------------------------------ knobs */
 
-enum { K_PCT, K_TEMP, K_HABIT, K_FORM, K_BPM, K_KEY, K_KIT, K_ONOFF, K_MIDI, K_RATE, K_SHAPE, K_OCTS, K_SLOT, K_NONE };
+enum { K_PCT, K_TEMP, K_HABIT, K_FORM, K_BPM, K_KEY, K_KIT, K_ONOFF, K_MIDI, K_RATE, K_SHAPE, K_OCTS, K_SLOT, K_NONE, K_SCALE };
 typedef struct { const char *lbl; uint8_t kind; uint8_t *p; } sf_knob_t;
 static const sf_knob_t SF_KNOBS[PG_COUNT][4] = {
-    {{"TEMP", K_TEMP, &g.patch.temp}, {"HUMID", K_PCT, &g.patch.humid}, {"GROW", K_PCT, &g.patch.grow}, {"SNOW", K_PCT, &g.patch.snow}},
-    {{"TEMP", K_TEMP, &g.patch.temp}, {"HUMID", K_PCT, &g.patch.humid}, {"GROW", K_PCT, &g.patch.grow}, {"SNOW", K_PCT, &g.patch.snow}},
+    {{"TEMP", K_TEMP, &g.patch.temp}, {"HUMID", K_PCT, &g.patch.humid}, {"GROW", K_PCT, &g.patch.grow}, {"VOLUME", K_PCT, &g.volume}},
+    {{"TEMP", K_TEMP, &g.patch.temp}, {"HUMID", K_PCT, &g.patch.humid}, {"GROW", K_PCT, &g.patch.grow}, {"VOLUME", K_PCT, &g.volume}},
     {{"RIME", K_PCT, &g.patch.rime}, {"HEXAD", K_PCT, &g.patch.hexad}, {"KOCH", K_PCT, &g.patch.koch}, {"LAKE", K_PCT, &g.patch.lake}},
     {{"SNOW", K_PCT, &g.patch.snow}, {"CAVE", K_PCT, &g.patch.cave}, {"WIND", K_PCT, &g.patch.wind}, {"DECAY", K_PCT, &g.patch.decay}},
     {{"LEAD", K_HABIT, &g.patch.hb_lead}, {"PAD", K_HABIT, &g.patch.hb_pad}, {"SPARK", K_HABIT, &g.patch.hb_spark}, {"BASS", K_HABIT, &g.patch.hb_bass}},
     {{"ATK", K_PCT, &g.patch.atk}, {"DEC", K_PCT, &g.patch.dec}, {"SUS", K_PCT, &g.patch.sus}, {"REL", K_PCT, &g.patch.rel}},
     {{"VIB", K_PCT, &g.patch.vib}, {"RATE", K_PCT, &g.patch.vib_rate}, {"SPIN", K_PCT, &g.patch.spin}, {"TWINKLE", K_PCT, &g.patch.twinkle}},
-    {{"FORM", K_FORM, &g.form}, {"BPM", K_BPM, &g.bpm_over}, {"KEY", K_KEY, &g.key_over}, {"KIT", K_KIT, &g.kit_over}},
-    {{"LEAD", K_PCT, &g.patch.lvl_lead}, {"PAD", K_PCT, &g.patch.lvl_pad}, {"BASS", K_PCT, &g.patch.lvl_bass}, {"DRUMS", K_PCT, &g.patch.lvl_drum}},
+    {{"FORM", K_FORM, &g.form}, {"SCALE", K_SCALE, &g.scale}, {"KEY", K_KEY, &g.key_over}, {"BPM", K_BPM, &g.bpm_over}},
+    {{"LEAD", K_PCT, &g.patch.lvl_lead}, {"PAD", K_PCT, &g.patch.lvl_pad}, {"BASS", K_PCT, &g.patch.lvl_bass}, {"CHOIR", K_PCT, &g.choir}},
+    {{"KIT", K_KIT, &g.kit_over}, {"DRUMS", K_PCT, &g.patch.lvl_drum}, {"", K_NONE, 0}, {"", K_NONE, 0}},
     {{"SLOT", K_SLOT, &g.gal_sel}, {"", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},
     {{"ARP", K_ONOFF, &g.arp_on}, {"RATE", K_RATE, &g.arp_rate}, {"SHAPE", K_SHAPE, &g.arp_shape}, {"OCTS", K_OCTS, &g.arp_oct}},
-    {{"MIDI", K_MIDI, &g.midi_ch}, {"CHOIR", K_PCT, &g.choir}, {"EVOLVE", K_ONOFF, &g.evolve}, {"MOTION", K_ONOFF, &g.motion}},
+    {{"MIDI", K_MIDI, &g.midi_ch}, {"EVOLVE", K_ONOFF, &g.evolve}, {"MOTION", K_ONOFF, &g.motion}, {"", K_NONE, 0}},
 };
 
 static uint32_t sf_kind_max(uint32_t kind)
@@ -102,6 +105,7 @@ static uint32_t sf_kind_max(uint32_t kind)
     switch (kind) {
     case K_HABIT: return HB_COUNT - 1u;
     case K_FORM: return FM_COUNT - 1u;
+    case K_SCALE: return SF_NSCALES - 1u;
     case K_BPM: return 160u;
     case K_KEY: return 12u;
     case K_KIT: return KIT_COUNT;
@@ -125,6 +129,7 @@ static void sf_knob_text(uint32_t kind, uint32_t v, char *s)
     case K_TEMP: { uint32_t c = (v / 4u) * 30u / 31u; s[0] = '-'; sf_utoa(s + 1, c); sf_cat(s, "C", 12); if (!c) { s[0] = '0'; s[1] = 'C'; s[2] = 0; } break; }
     case K_HABIT: sf_cat(s, SF_HABITS[v % HB_COUNT].abbr, 12); break;
     case K_FORM: sf_cat(s, SF_FORMS[v % FM_COUNT].abbr, 12); break;
+    case K_SCALE: sf_cat(s, SF_SCALE_NAMES[v % SF_NSCALES], 12); break;
     case K_BPM: if (v < 40u) sf_cat(s, "AUTO", 12); else sf_utoa(s, v); break;
     case K_KEY: if (!v) sf_cat(s, "AUTO", 12); else sf_cat(s, SF_NOTE_NAMES[(v - 1u) % 12u], 12); break;
     case K_KIT: if (!v) sf_cat(s, "AUTO", 12); else sf_cat(s, SF_KITS[(v - 1u) % KIT_COUNT].abbr, 12); break;
@@ -171,6 +176,7 @@ static void sf_new_flake(uint32_t play)
     sf_load_preset((sf_rand_m() >> 8) % SF_NPRESETS);
     gp->hb_lead = SF_LEADS[(sf_rand_m() >> 8) % 5u];
     g.form = (uint8_t)form;
+    g.scale = (uint8_t)scale;
     gp->temp = (uint8_t)(t * 4u + 2u);
     gp->humid = (uint8_t)(h * 4u + 2u);
     g_dirty |= D_KNOBS;
@@ -197,6 +203,7 @@ static void sf_apply_params(void)
     p->vib = gp->vib; p->vib_rate = gp->vib_rate; p->spin = gp->spin; p->twinkle = gp->twinkle;
     p->lvl_lead = gp->lvl_lead; p->lvl_pad = gp->lvl_pad; p->lvl_bass = gp->lvl_bass; p->lvl_drum = gp->lvl_drum;
     p->lvl_choir = g.choir;
+    p->volume = g.volume;
     p->live_habit = gp->hb_lead;
     sf_hb[0] = gp->hb_lead; sf_hb[1] = gp->hb_pad; sf_hb[2] = gp->hb_spark; sf_hb[3] = gp->hb_bass;
     sf_bpm_over = g.bpm_over >= 40u ? g.bpm_over : 0u;
@@ -224,6 +231,7 @@ static void sf_defaults(void)
     g.motion = 1;
     g.gal_sel = 0;
     g.arp_on = 0; g.arp_rate = 2; g.arp_shape = 0; g.arp_oct = 1;
+    g.scale = 0; g.volume = 127;
     g.code = 0;
     for (i = 0; i < SF_NGAL; i++) g.gallery[i] = 0;
     sf_load_preset(0);
@@ -420,6 +428,7 @@ static void sf_app_init(void)
     if (settings_load(&g, sizeof g) != 0 || g.version != SF_STORE_VERSION || g.form >= FM_COUNT)
         sf_defaults();
     if (g.oct < -2 || g.oct > 2) g.oct = 0;
+    g.scale &= 3u;
     sf_apply_params();
 #if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
     g_rng ^= fm1_ticks();
@@ -478,10 +487,10 @@ static void sf_turn_knob(uint32_t k, int32_t d)
     g_flash_dirty_ms = fm1_ms;
     if (g_page == PG_HABIT && k < 2u) g_dirty |= D_MAIN;
     if (g_page == PG_GALLERY) g_dirty |= D_MAIN;
-    if (kn->kind == K_FORM || kn->kind == K_KEY) {
+    if (kn->kind == K_FORM || kn->kind == K_KEY || kn->kind == K_SCALE) {   /* the same flake, recomposed */
         sf_code_t code = g.code;
         uint32_t key = g.key_over ? (uint32_t)g.key_over - 1u : SF_CODE_KEY(code);
-        code = SF_CODE_WITH(code, g.form, key, SF_CODE_SEED(code));
+        code = sf_code_make(g.form, g.scale, key, SF_CODE_TEMP(code), SF_CODE_HUMID(code), SF_CODE_SEED(code));
         if (!g_growing) sf_recompose(code, sf_seq_playing);
     }
 #ifdef FM1_LIVE_SUPPORT
@@ -600,7 +609,7 @@ static void sf_app_step(void)
         if (b & (1u << BTN_EDIT)) pg = PG_VOICE;
         if (b & (1u << BTN_ENV)) pg = PG_ENV;
         if (b & (1u << BTN_LFO)) pg = PG_SHIM;
-        if (b & (1u << BTN_SEQ)) pg = g_page == PG_SONG ? PG_MIX : g_page == PG_MIX ? PG_GALLERY : PG_SONG;
+        if (b & (1u << BTN_SEQ)) pg = g_page == PG_SONG ? PG_MIX : g_page == PG_MIX ? PG_DRUMS : g_page == PG_DRUMS ? PG_GALLERY : PG_SONG;
         if (b & (1u << BTN_ARP)) pg = PG_ARP;
         if (b & (1u << BTN_GLO)) pg = PG_GLOBAL;
         if (pg != g_page) {
@@ -695,6 +704,7 @@ static void sf_app_step(void)
                 sf_compose(&sf_scores[sf_seq_cur ^ 1u], g_grow_code, &sf_flake);
                 g.code = g_grow_code;
                 g.form = (uint8_t)SF_CODE_FORM(g.code);
+                g.scale = (uint8_t)SF_CODE_SCALE(g.code);
                 sf_seq_req = g_grow_play ? 1u : 4u;
                 g_dirty |= D_ALL;
             }
@@ -754,7 +764,7 @@ static void sf_app_step(void)
         fm1_led_key(BTN_EDIT, g_page == PG_VOICE);
         fm1_led_key(BTN_ENV, g_page == PG_ENV);
         fm1_led_key(BTN_LFO, g_page == PG_SHIM);
-        fm1_led_key(BTN_SEQ, g_page == PG_SONG || g_page == PG_MIX || g_page == PG_GALLERY);
+        fm1_led_key(BTN_SEQ, g_page == PG_SONG || g_page == PG_MIX || g_page == PG_DRUMS || g_page == PG_GALLERY);
         fm1_led_key(BTN_ARP, g_page == PG_ARP || g.arp_on);
         fm1_led_key(BTN_GLO, g_page == PG_GLOBAL);
         fm1_led_key(BTN_REC, g_page == PG_GALLERY);
@@ -885,7 +895,7 @@ WASM_EXPORT void wasm_knob_set(uint32_t page, uint32_t k, uint32_t v)
         uint32_t pg = g_page;
         g_page = (uint8_t)(page % PG_COUNT);
         if (kn->kind == K_BPM) { *kn->p = (uint8_t)(v < 40u ? 0u : v > 160u ? 160u : v); g_dirty |= D_KNOBS; }
-        else if (kn->kind == K_FORM || kn->kind == K_KEY) { *kn->p = (uint8_t)(v + 1u); sf_turn_knob(k & 3u, -1); }
+        else if (kn->kind == K_FORM || kn->kind == K_SCALE || kn->kind == K_KEY) { *kn->p = (uint8_t)(v + 1u); sf_turn_knob(k & 3u, -1); }
         else { *kn->p = (uint8_t)(v > sf_kind_max(kn->kind) ? sf_kind_max(kn->kind) : v); g_dirty |= D_KNOBS | D_MAIN; }
         g_page = (uint8_t)pg;
     }
@@ -936,6 +946,7 @@ WASM_EXPORT void wasm_load_code(double cd, uint32_t play)
     sf_code_t code = cd > 0 ? (sf_code_t)cd : 0u;
     if (!code) return;
     g.form = (uint8_t)SF_CODE_FORM(code);
+    g.scale = (uint8_t)SF_CODE_SCALE(code);
     gp->temp = (uint8_t)(SF_CODE_TEMP(code) * 4u + 2u);
     gp->humid = (uint8_t)(SF_CODE_HUMID(code) * 4u + 2u);
     sf_grow_code(code, play);
@@ -982,6 +993,7 @@ WASM_EXPORT void wasm_store_loaded(void)
 {
     if (g.version != SF_STORE_VERSION || g.form >= FM_COUNT) sf_defaults();
     if (g.oct < -2 || g.oct > 2) g.oct = 0;
+    g.scale &= 3u;
     g_dirty = D_ALL;
     g_rng ^= SF_CODE_LO(g.code) * 2654435761u + fm1_ms;
     if (!g_rng) g_rng = 0x2545F491u;

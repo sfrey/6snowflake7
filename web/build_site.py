@@ -225,7 +225,7 @@ def main():
     (SITE / "manual.html").write_text(page_shell("Manual", "manual", md_to_html(manual_md)), encoding="utf-8")
     (SITE / "cheatsheet.html").write_text(page_shell("Cheat sheet", "cheatsheet", md_to_html(cheat_md)), encoding="utf-8")
 
-    dl_body = f"""<h1>Download 6❄7 v0.1 beta</h1>
+    dl_body = f"""<h1>Download 6❄7 v0.2 beta</h1>
     <div class="card">
       <p><strong>Beta, untested on devices.</strong> 6❄7 has been tested on computers and in browsers, not yet on a real
       FM-1. If you try it, back up your factory flash first, and please report what happens.</p>

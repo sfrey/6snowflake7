@@ -66,18 +66,18 @@ jobs:
           archive: false
           if-no-files-found: error
 
-      - name: Keep this build in the draft v0.1-beta release (manual runs; a draft is private and publishes nothing)
+      - name: Keep this build in the draft v0.2-beta release (manual runs; a draft is private and publishes nothing)
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          T=v0.1-beta
-          D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and (.name | startswith("6❄7 v0.1 beta")))][0].tag_name // empty')
+          T=v0.2-beta
+          D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and (.name | startswith("6❄7 v0.2 beta")))][0].tag_name // empty')
           if [ -n "$D" ]; then
             gh release upload "$D" build/6snowflake7.fwsc --clobber
           else
             gh release create "$T" build/6snowflake7.fwsc --draft --prerelease --target "$GITHUB_SHA" \
-              --title "6❄7 v0.1 beta (draft)" --notes "Draft for testing: not published. Beta, untested on devices; back up your FM-1 first."
+              --title "6❄7 v0.2 beta (draft)" --notes "Draft for testing: not published. Beta, untested on devices; back up your FM-1 first."
           fi
 
       - name: Attest build provenance (tags only)
