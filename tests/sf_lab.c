@@ -194,6 +194,33 @@ int main(int argc, char **argv)
             for (st = bar * 16u; st < bar * 16u + 16u; st++) putchar(sc->drum[st] & 1 ? 'K' : sc->drum[st] & 2 ? 'S' : sc->drum[st] & 4 ? 'h' : sc->drum[st] & 8 ? 'p' : '.');
             printf("\n");
         }
+    } else if (!strcmp(argv[1], "codes")) {   /* the code text: every place means one thing, and it round-trips */
+        uint32_t f, k, t, h, s, n = 0, bad = 0, c2;
+        char txt[12];
+        for (f = 0; f < FM_COUNT; f++)
+            for (k = 0; k < 12u; k++)
+                for (t = 0; t < 32u; t += 3u)
+                    for (h = 0; h < 32u; h += 5u)
+                        for (s = 0; s < 0x8000u; s += 1237u) {
+                            uint32_t c = sf_code_make(f, k, t, h, s);
+                            sf_code_text(c, txt);
+                            n++;
+                            if (txt[0] != SF_B32[f] || txt[1] != SF_B32[k] || txt[2] != SF_B32[t] || txt[4] != SF_B32[h]
+                                || sf_code_parse(txt, &c2) || c2 != c) { if (bad++ < 5) printf("bad: %08x %s\n", c, txt); }
+                        }
+        if (sf_code_parse("6AB-CDEF", &c2) == 0) { printf("bad: a 7th form parsed\n"); bad++; }
+        printf("%u codes, %u bad\n", n, bad);
+        return bad ? 1 : 0;
+    } else if (!strcmp(argv[1], "text") && argc >= 3) {   /* hex code -> text, or text -> hex */
+        uint32_t c;
+        char txt[12];
+        if (strchr(argv[2], '-') || strlen(argv[2]) == 7u) {
+            if (sf_code_parse(argv[2], &c)) return 1;
+            printf("%08x\n", c);
+        } else {
+            sf_code_text((uint32_t)strtoul(argv[2], 0, 16), txt);
+            printf("%s\n", txt);
+        }
     } else if (!strcmp(argv[1], "flakes")) {
         uint32_t f, t, h, s, worst = 0, n = 0;
         lab_setup(0);

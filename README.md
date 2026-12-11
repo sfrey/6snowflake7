@@ -28,7 +28,7 @@ is one section of the song, read from the centre out.
 - **Weather pedals:** Rime, Hexad (an octave-and-fifth shimmer), Koch (echoes at 1/3 and 1/9 of the beat), Lake,
   Snow and Cave (rooms), Wind, Decay.
 - **Moves while it plays:** Permafrost (freeze the rooms), Thaw, Flurry, Avalanche, Whiteout gust, Hush.
-- **Flake codes:** seven letters, like `0RG-3ABC`, hold the whole song. Type one in and you hear the same flake.
+- **Flake codes:** seven letters, like `18G-3ABC`, hold the whole song. Type one in and you hear the same flake.
 - **The Bentley gallery** keeps eight flakes, named for Wilson Bentley, who photographed snowflakes for 46 winters.
 - **Accessible:** FM-1 Live screen reader support on the hardware; in the browser, every control works from the
   keyboard, there is a live spoken caption of what is playing, and the motion can be switched off.
@@ -61,7 +61,7 @@ python3 web/build_site.py       # the site, in site/
 | `firmware/src/sf_dsp.h` | the sound: habits, kits, pedals, the master |
 | `firmware/src/sf_presets.h`, `sf_ui.h` | the twelve presets; the screen |
 | `web/` | the studio (`index.html`, `app.js`, `style.css`) and its WebAssembly bridge (`wasm_host.c`) |
-| `tools/make_logo.mjs` | grows the logo: it is a real flake (`0RG-3ABC`), not a drawing |
+| `tools/make_logo.mjs` | grows the logo: it is a real flake (`18G-3ABC`), not a drawing |
 
 ## Names and originality
 

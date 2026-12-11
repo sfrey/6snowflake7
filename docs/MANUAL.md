@@ -99,9 +99,19 @@ Polar Night, Bentley.
 
 ## Flake codes
 
-Each flake has a code such as `0RG-3ABC`, always shown at the right of the top bar (while a song plays, the arm shows too, such as `3/6`). It holds the form, key, temperature,
-humidity and seed, so the same code always grows the same flake and the same song. The preset and lead voice are not in the code, so a shared code plays with whatever sound is chosen. Codes use 0–9 and A–Z without
-I, L, O and U. If you type I or L it is read as 1, and O as 0.
+Each flake has a code such as `18G-3ABC`, always shown at the right of the top bar (while a song plays, the arm
+shows too, such as `3/6`). The same code always grows the same flake and the same song. Each place means one thing:
+
+| Place | Means | Characters |
+|---|---|---|
+| 1st | form | 0 Lullaby, 1 Glacial, 2 Crystal Pop, 3 Flurry, 4 Aurora, 5 Blizzard |
+| 2nd | key | 0 C, 1 C♯, 2 D, 3 D♯, 4 E, 5 F, 6 F♯, 7 G, 8 G♯, 9 A, A A♯, B B |
+| 3rd | temperature | 0–9, A–Z (32 steps across the Habit Pad) |
+| 4th | humidity | 0–9, A–Z (32 steps) |
+| 5th to 7th | seed | 32,768 flakes for each weather |
+
+So `18G-3ABC` is Glacial in G♯. Codes use 0–9 and A–Z without I, L, O and U. If you type I or L it is read as 1, and
+O as 0. The preset and lead voice are not in the code, so a shared code plays with whatever sound is chosen.
 
 ## MIDI
 

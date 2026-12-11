@@ -5,7 +5,7 @@ const here = new URL('../web/6snowflake7.wasm', import.meta.url);
 const { instance } = await WebAssembly.instantiate(fs.readFileSync(here), {});
 const e = instance.exports, mem = () => e.memory.buffer;
 e.wasm_init();
-const code = process.argv[2] || '0RG-3ABC';
+const code = process.argv[2] || '18G-3ABC';
 const buf = e.wasm_buf(); const b = new Uint8Array(mem(), buf, 32);
 b.set(new TextEncoder().encode(code + '\0'));
 const c = e.wasm_parse_code(buf);

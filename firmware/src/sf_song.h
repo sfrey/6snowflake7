@@ -118,17 +118,20 @@ static uint32_t sf_code_make(uint32_t form, uint32_t key, uint32_t temp32, uint3
 #define SF_CODE_SEED(c) ((c) & 0x7FFFu)
 
 static const char SF_B32[] = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-static void sf_code_text(uint32_t code, char *s)   /* "ABC-DEFG" + 0: 7 digits of base 32 = 35 bits */
+/* the code as text, "ABC-DEFG", one idea per place: A the form (0..5), B the key (0 = C .. B = B; 12 and up are kept
+ * for scales), C the temperature and D the humidity (0..31 each), EFG the seed (15 bits). Inside, the same code is
+ * packed into 32 bits (sf_code_make), so a saved or shared flake keeps its number. */
+static void sf_code_text(uint32_t code, char *s)
 {
-    uint32_t i, c = code;
-    char d[7];
-    for (i = 0; i < 7u; i++) { d[6u - i] = SF_B32[c & 31u]; c >>= 5; }
-    s[0] = d[0]; s[1] = d[1]; s[2] = d[2]; s[3] = '-';
-    s[4] = d[3]; s[5] = d[4]; s[6] = d[5]; s[7] = d[6]; s[8] = 0;
+    uint32_t seed = SF_CODE_SEED(code);
+    s[0] = SF_B32[SF_CODE_FORM(code)]; s[1] = SF_B32[SF_CODE_KEY(code)]; s[2] = SF_B32[SF_CODE_TEMP(code)];
+    s[3] = '-';
+    s[4] = SF_B32[SF_CODE_HUMID(code)]; s[5] = SF_B32[seed >> 10]; s[6] = SF_B32[(seed >> 5) & 31u]; s[7] = SF_B32[seed & 31u];
+    s[8] = 0;
 }
 static int sf_code_parse(const char *s, uint32_t *code)
 {
-    uint32_t c = 0, n = 0;
+    uint32_t d[7], n = 0;
     for (; *s && n < 7u; s++) {
         char ch = *s;
         uint32_t v;
@@ -138,11 +141,10 @@ static int sf_code_parse(const char *s, uint32_t *code)
         if (ch == 'I' || ch == 'L') ch = '1';
         for (v = 0; v < 32u && SF_B32[v] != ch; v++) {}
         if (v == 32u) return -1;
-        c = c << 5 | v;
-        n++;
+        d[n++] = v;
     }
-    if (n != 7u) return -1;
-    *code = c;
+    if (n != 7u || d[0] >= FM_COUNT) return -1;   /* (a form that does not exist: not a code) */
+    *code = sf_code_make(d[0], d[1] % 12u, d[2], d[3], d[4] << 10 | d[5] << 5 | d[6]);
     return 0;
 }
 

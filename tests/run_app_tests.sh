@@ -19,6 +19,7 @@ run "FM-1 Live: screen reader, big screen, key lights, panel framing" "$OUT/test
 
 cc $F -o "$OUT/sf_lab" tests/sf_lab.c -lm
 run "2,178 flakes across the Habit Pad: every one grows, finishes and composes" "$OUT/sf_lab" flakes
+run "flake codes: form, key, temperature, humidity, seed, one per place, and back again" "$OUT/sf_lab" codes
 
 # one song per form, each in a different key and weather, with its own preset
 for f in 0 1 2 3 4 5; do
