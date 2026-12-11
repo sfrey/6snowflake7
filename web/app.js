@@ -308,7 +308,9 @@ registerProcessor('snow67-out', SnowOut);`;
   portrait.addEventListener('change', () => { setHeld(0); buildKeys(); });
   function setHeld(m) { held = m; ex.wasm_set_keys(m >>> 0); keyEls.forEach((el, k) => { if (el) el.classList.toggle('on', !!(m >>> k & 1)); }); }
   let ptrKey = -1;
-  kbd.addEventListener('pointerdown', (e) => { const k = +e.target.dataset.k; if (isNaN(k)) return; ensureAudio(); kbd.setPointerCapture(e.pointerId); ptrKey = k; setHeld(held | (1 << k)); });
+  // a long press plays or holds; it never opens the browser's menu
+  document.addEventListener('contextmenu', (e) => { if (e.target.closest('button, .kbd, .knob, .fmb, #pad, #screen')) e.preventDefault(); });
+  kbd.addEventListener('pointerdown', (e) => { const k = +e.target.dataset.k; if (isNaN(k)) return; e.preventDefault(); kbd.focus({ preventScroll: true }); ensureAudio(); kbd.setPointerCapture(e.pointerId); ptrKey = k; setHeld(held | (1 << k)); });
   kbd.addEventListener('pointermove', (e) => {
     if (ptrKey < 0) return;
     const el = document.elementFromPoint(e.clientX, e.clientY), k = el && el.dataset ? +el.dataset.k : NaN;

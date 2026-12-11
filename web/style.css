@@ -143,3 +143,10 @@ input[type="range"] { width: 100%; accent-color: var(--frost); min-height: 28px;
 .dl-btn span { display: block; font-weight: 500; font-size: 14px; color: #36506f; }
 .dl-btn:hover { background: #fff; }
 @media (max-width: 420px) { .knob .pm { gap: 3px; } .knob .pm button { padding: 2px 0; } .knob { padding: 6px 3px; } }
+
+/* instrument controls: pressing or holding never selects text, never opens a callout or menu, never flashes */
+button, .knob, .kbd, .fmb, #pad, #screen {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+button { touch-action: manipulation; }           /* (no double-tap zoom on quick presses) */
+.kbd { touch-action: none; }                     /* (a slide along the keys plays them, it doesn't scroll) */
