@@ -76,7 +76,11 @@ jobs:
           D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and (.name | startswith("6❄7 v0.")))][0].tag_name // empty')
           if [ -n "$D" ]; then
             gh release upload "$D" build/6snowflake7.fwsc --clobber
-            gh release edit "$D" --draft --prerelease --tag "$T" --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
+            # edit only when the title or notes change: every edit gives a draft a new untagged-... link
+            CUR=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select(.draft and .tag_name == \"$D\")][0] | .name + \"\\n\" + .body")
+            if [ "$CUR" != "$(printf '%s\n%s' "$TITLE" "$(cat docs/RELEASE-NOTES.md)")" ]; then
+              gh release edit "$D" --draft --prerelease --tag "$T" --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
+            fi
           else
             gh release create "$T" build/6snowflake7.fwsc --draft --prerelease --target "$GITHUB_SHA" \
               --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
