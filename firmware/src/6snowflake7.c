@@ -154,10 +154,18 @@ static void sf_grow_code(uint32_t code, uint32_t play)
     g_dirty |= D_MAIN | D_BAR;
 }
 
+/* a new flake: everything in its code is a surprise (form, key, weather, seed); the form and the Habit Pad
+ * follow it, so what you see is what grew. A key set with SEL + C4..B4 is kept. */
 static void sf_new_flake(uint32_t play)
 {
+    uint32_t form = sf_rand_m() % FM_COUNT;
     uint32_t key = g.key_over ? (uint32_t)g.key_over - 1u : sf_rand_m() % 12u;
-    uint32_t code = sf_code_make(g.form, key, sf_t32(), sf_h32(), sf_rand_m() & 0x7FFFu);
+    uint32_t t = (sf_rand_m() >> 7) & 31u, h = (sf_rand_m() >> 11) & 31u;
+    uint32_t code = sf_code_make(form, key, t, h, sf_rand_m() & 0x7FFFu);
+    g.form = (uint8_t)form;
+    gp->temp = (uint8_t)(t * 4u + 2u);
+    gp->humid = (uint8_t)(h * 4u + 2u);
+    g_dirty |= D_KNOBS;
     sf_grow_code(code, play);
 }
 

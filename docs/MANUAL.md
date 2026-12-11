@@ -23,7 +23,7 @@ To go back, install your previous firmware's `.fwsc` the same way.
 
 1. Switch on. A crystal nucleates on the splash screen (any key skips it), then a first flake grows.
 2. Press **PLAY**. The song starts at the centre of the flake. The arm that is playing glows amber, out to the tip.
-3. Hold **OCT+** for half a second: a new flake grows in the current weather and plays.
+3. Hold **OCT+** for half a second: a surprise flake grows and plays. Its form, key, weather and seed are all random, and the form and Habit Pad move to match it.
 4. Press **HOME** twice to see the **Habit Pad**, and turn knobs 1 and 2 to change the weather.
 
 ## How a flake becomes a song
