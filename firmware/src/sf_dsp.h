@@ -71,8 +71,8 @@ static const sf_habit_t SF_HABITS[HB_COUNT] = {
     /* HOLLOW COLUMN: odd harmonics, a woody tube; quick and warm */
     {"COLUMN", "COL", {4096, 12288, 20480, 28672, 36864, 45056}, {32767, 10000, 5000, 2600, 1300, 650},
      {35, 31, 28, 25, 23, 21}, {0, 0, 1, 2, 3, 4}, 3, 33, 0, 30, 0, 20, 3900},
-    /* FERNLIKE PAD: detuned pairs, slowly blooming, a little air */
-    {"FERN PAD", "FERN", {4096, 4111, 8192, 8232, 12288, 16429}, {22000, 22000, 9000, 9000, 4500, 2500},
+    /* FERNLIKE PAD: each partial with a faint, nearly-in-tune twin (a slow shimmer, never a wobble), blooming */
+    {"FERN PAD", "FERN", {4096, 4103, 8192, 8206, 12288, 16429}, {30000, 9000, 12000, 3600, 4500, 2500},
      {63, 63, 63, 63, 62, 61}, {0, 1, 2, 3, 4, 5}, 42, 50, 110, 42, 14, 0, 1500},
     /* GLACIER BASS: a deep sine with a soft second partial and a sub */
     {"GLACIER", "GLAC", {4096, 8192, 2048, 12288, 16384, 4103}, {32767, 9000, 12000, 3000, 1200, 8000},
@@ -110,7 +110,7 @@ typedef struct {
     int32_t cur[SF_NP];                          /* partial level now, Q15 (x env) */
     int32_t base[SF_NP];                         /* partial level at full envelope, Q15 */
     int32_t pd[SF_NP];                           /* partial decay, Q16 */
-    int32_t tw[SF_NP];                           /* twinkle gain, Q15 */
+    int32_t tw[SF_NP], twt[SF_NP];               /* twinkle gain now and where it glides to, Q15 */
     uint32_t note_inc;                           /* the fundamental's phase step, unbent */
     int32_t env, sus;                            /* Q15 */
     uint32_t atk_step;
@@ -177,7 +177,7 @@ static void sf_voice_setup_partials(sf_voice_t *v)
         a = (a * vel) >> 15;
         v->base[k] = (a * (int32_t)h->level) >> 12;
         v->pd[k] = 65536;
-        v->tw[k] = 32767;
+        v->tw[k] = v->twt[k] = 32767;
     }
 }
 
@@ -291,10 +291,10 @@ static void sf_voice_render(sf_voice_t *v, uint32_t vib_inc_q16)
     /* the pitch: bend (THAW) and the shimmer vibrato, which blooms after ~0.3 s */
     {
         uint32_t inc = (uint32_t)(((uint64_t)v->note_inc * sf_bend_q16) >> 16), vd;
-        int32_t depth = sf_p.vib;                /* 0..127 -> up to ~30 cents */
+        int32_t depth = sf_p.vib;                /* 0..127 -> up to ~15 cents: a gentle sway, not a wobble */
         if (v->age < 800u) depth = (depth * (int32_t)v->age) / 800;
         v->vib_ph += vib_inc_q16;
-        vd = (uint32_t)(65536 + ((sf_sin(v->vib_ph) * depth) >> 12));
+        vd = (uint32_t)(65536 + ((sf_sin(v->vib_ph) * depth) >> 13));
         inc = (uint32_t)(((uint64_t)inc * vd) >> 16);
         for (k = 0; k < SF_NP; k++)
             v->inc[k] = (uint32_t)(((uint64_t)inc * sf_stretch(h->ratio[k])) >> 12);
@@ -321,8 +321,10 @@ static void sf_voice_render(sf_voice_t *v, uint32_t vib_inc_q16)
                 base = (base * want) / (oo ? oo : 1);
             }
             if (k >= 3u && sf_p.twinkle && h->pdec[k] >= 54u) {
-                if ((v->age & 63u) == ((uint32_t)k * 11u & 63u))
-                    v->tw[k] = 32767 - (int32_t)((sf_rand_a() >> 17) * sf_p.twinkle >> 7);
+                /* a new brightness every ~90 ms, glided to (a slow glint; a step every 23 ms buzzed) */
+                if ((v->age & 255u) == ((uint32_t)k * 83u & 255u))
+                    v->twt[k] = 32767 - (int32_t)((sf_rand_a() >> 17) * sf_p.twinkle >> 7);
+                v->tw[k] += (v->twt[k] - v->tw[k]) >> 5;
                 base = (base * v->tw[k]) >> 15;
             }
             tgt = (int32_t)(((int64_t)base * g >> 15) * (v->pd[k] >> 1) >> 15);

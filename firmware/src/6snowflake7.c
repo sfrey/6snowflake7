@@ -45,6 +45,7 @@ typedef struct {
     sf_patch_t patch;
 } sf_store_t;
 #define SF_STORE_VERSION 3u
+#define SF_DICE_BLOB 7u                         /* the start-up dice (blob 7 of NBLOB) */
 
 static sf_store_t g;                            /* what survives a power-off */
 static sf_patch_t *const gp = &g.patch;
@@ -425,9 +426,20 @@ static void sf_app_init(void)
 #endif
     lcd_fill(0, 0, 240, 240, C_BG);
     /* every start, a surprise flake (not played); the ones worth keeping are in the gallery */
-    g_rng ^= g.code * 2654435761u + g.gallery[0];  /* the last flake seeds the next, so starts differ */
+    g_rng ^= g.code * 2654435761u + g.gallery[0];
+#if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
+    {   /* the FM-1 boots the same way every time (same clock, same saved settings), so the dice need a memory:
+         * the last start's, kept in a blob of their own, so every start goes on to a new flake */
+        uint32_t last = 0;
+        if (blob_load(SF_DICE_BLOB, &last, sizeof last) == 0) g_rng ^= last * 0x9E3779B9u + 0x7F4A7C15u;
+        g_rng ^= fm1_ticks() + fm1_ms * 2654435761u;
+    }
+#endif
     if (!g_rng) g_rng = 0x2545F491u;
     sf_new_flake(0);
+#if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
+    {   uint32_t next = sf_rand_m(); blob_save(SF_DICE_BLOB, &next, sizeof next); }   /* (one small write a start) */
+#endif
     g_dirty = D_ALL;
 }
 
@@ -775,7 +787,7 @@ static void app_audio(int32_t *out, uint32_t n)
 {
     uint32_t b, i, v;
     static uint32_t vib_inc;
-    vib_inc = (uint32_t)(sf_p.vib_rate + 24u) * 120000u;  /* ~0.75 .. 4.7 Hz per 16-frame block */
+    vib_inc = (uint32_t)(sf_p.vib_rate + 24u) * 48700u;   /* ~0.75 .. 4.7 Hz (a step per 16-frame block) */
     for (b = 0; b + SF_BLK <= n; b += SF_BLK) {
         for (i = 0; i < SF_BLK; i++) { sf_bus_dry[0][i] = 0; sf_bus_dry[1][i] = 0; sf_bus_send[i] = 0; }
         sf_live_block();
