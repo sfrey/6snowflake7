@@ -648,7 +648,7 @@ static void sf_fx_render(int32_t *out)
         /* the envelope of what plays (WIND swells with it) */
         a = (l < 0 ? -l : l) + (r < 0 ? -r : r);
         if (a > sf_env_follow) sf_env_follow += (a - sf_env_follow) >> 6;
-        else sf_env_follow -= sf_env_follow >> 13;
+        else if (sf_env_follow > 0) sf_env_follow -= (sf_env_follow >> 13) + 1;   /* (the +1: it reaches 0, so the weather can sleep) */
         /* LAKE: twelve all-passes on the send, fed back through a 34 ms loop */
         if (lake) {
             int32_t x = (m >> 1) + ((sf_lake_loop[sf_lake_pos] * 15000) >> 15);

@@ -30,6 +30,14 @@ done
 "$OUT/sf_lab" quiet 0 "$OUT/quiet.wav" > /dev/null
 run "stopped: the instrument is silent (no hum, no DC, no drips above -60 dBFS)" python3 tests/sf_analyze.py "$OUT/quiet.wav" --quiet
 
+# after a song stops, every preset falls silent (no wind, drone or hum left running)
+tails=ok
+for p in 0 1 2 3 4 5 6 7 8 9 10 11; do
+    db=$("$OUT/sf_lab" tail 20012345 $p | tail -1 | sed -n 's/.*stop: *\(-*[0-9.]*\) dB.*/\1/p')
+    if [ "$(echo "$db < -60" | awk '{print ($1 < $3)}')" != 1 ]; then echo "   preset $p still at $db dB 12 s after stop"; tails=bad; fi
+done
+run "stopped after a song: every preset below -60 dBFS within 12 s" test $tails = ok
+
 if command -v clang > /dev/null && command -v node > /dev/null; then
     sh web/build_wasm.sh > /dev/null
     run "the browser build: no imports, grows a flake and plays it" node tests/wasm_smoke.mjs web/6snowflake7.wasm

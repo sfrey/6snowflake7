@@ -11,6 +11,7 @@
 #include "6snowflake7.c"
 #undef main
 #include <stdio.h>
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stddef.h>
@@ -146,6 +147,28 @@ int main(int argc, char **argv)
                SF_FORMS[sf_scores[0].form].name, SF_NOTE_NAMES[sf_scores[0].key], SF_MODE_NAMES[sf_scores[0].mode],
                sf_scores[0].bpm, sf_scores[0].bars, sf_scores[0].nsteps, sf_flake.step, sf_flake.maxd, sf_flake.plate,
                sf_flake.density, sf_flake.branch);
+    } else if (!strcmp(argv[1], "tail") && argc >= 4) {   /* play a song, stop it, and watch what keeps sounding */
+        uint32_t code = (uint32_t)strtoul(argv[2], 0, 16), s;
+        int32_t a, b, c;
+        lab_setup((uint32_t)atoi(argv[3]));
+        sf_growth_params(SF_CODE_TEMP(code), SF_CODE_HUMID(code), SF_CODE_SEED(code), &a, &b, &c);
+        sf_grow_begin(a, b, c);
+        while (!sf_grow_steps(100)) {}
+        sf_compose(&sf_scores[0], code, &sf_flake);
+        sf_seq_cur = 0;
+        sf_seq_req = 3;
+        lab_render(30u * 44100u);
+        sf_seq_req = 2;
+        for (s = 0; s < 12u; s++) {
+            uint32_t v, live = 0, i0 = lab_n, i;
+            double e = 0;
+            lab_render(44100u);
+            for (i = i0; i < lab_n; i++) e += (double)lab_wav[2u * i] * lab_wav[2u * i];
+            for (v = 0; v < SF_NV; v++) live += sf_v[v].stage != ST_OFF;
+            printf("%2us after stop: %6.1f dB  voices %u  env %d  awake %d\n", s + 1u,
+                   10 * log10(e / (lab_n - i0) / 32768.0 / 32768.0 + 1e-12), live, (int)sf_env_follow, (int)sf_awake);
+        }
+        if (argc >= 5) lab_write(argv[4]);
     } else if (!strcmp(argv[1], "score") && argc >= 3) {   /* the score as text: chords, lead, bass, drums */
         uint32_t code = (uint32_t)strtoul(argv[2], 0, 16), bar, st;
         int32_t a, b, c;
