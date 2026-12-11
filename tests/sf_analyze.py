@@ -6,7 +6,8 @@
 
 --check fails (exit 1) when the sound breaks 6 Snowflake 7's listening rules: no clipping, not silent, peaks under
 -0.5 dBFS, average loudness between -30 and -10 dBFS RMS while playing, not too bright (energy above 8 kHz), and no
-sample-to-sample leaps over 40000 (a wrapped-round number flips the wave: a crackle)."""
+sample-to-sample leaps over 40000 (a wrapped-round number flips the wave: a crackle), and no clicks (a sample far off
+the curve of its neighbours, 25 times the local roughness: a gain or pan that jumped)."""
 import struct
 import sys
 import wave
@@ -20,6 +21,28 @@ def read(path):
     data = w.readframes(n)
     s = struct.unpack("<%dh" % (n * ch), data)
     return w.getframerate(), [(s[i] + s[i + 1]) / 2 for i in range(0, len(s), 2)], s
+
+
+def clicks(raw, fs):
+    """isolated jumps: the second difference far above its local average (attacks and noise are rough all over)"""
+    try:
+        import numpy as np
+    except ImportError:
+        return []
+    out = []
+    for ch in (0, 1):
+        x = np.asarray(raw[ch::2], dtype=float)
+        if len(x) < 3 * fs // 100:
+            continue
+        d2 = np.abs(np.diff(x, 2))
+        loc = np.convolve(d2, np.ones(441) / 441, "same") + 2
+        ev = np.where((d2 / loc > 25) & (d2 > 150))[0]
+        last = -9999
+        for i in ev:
+            if i - last > 200 and fs // 2 < i < len(x) - fs:   # (not the very start or the cut-off end)
+                out.append(i / fs)
+            last = i
+    return sorted(set(round(t, 2) for t in out))
 
 
 def brightness(x, fs):
@@ -63,6 +86,8 @@ def main():
         bad = []
         if clips: bad.append(f"{clips} clipped samples")
         if leaps: bad.append(f"{leaps} sample leaps over 40000 (crackle)")
+        ck = clicks(raw, fs)
+        if ck: bad.append(f"{len(ck)} clicks, at {', '.join(f'{t:.2f}' for t in ck[:6])} s")
         if not loud: bad.append("silent")
         if peak > 31000: bad.append(f"peak {peak} > 31000")
         if loud and not (-30 <= avg <= -10): bad.append(f"average {avg:.1f} dBFS outside -30..-10")

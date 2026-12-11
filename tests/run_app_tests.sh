@@ -25,7 +25,7 @@ run "flake codes: form and scale, key, temperature, humidity, seed, one per plac
 for f in 0 1 2 3 4 5; do
     code=$(printf %x $(( ((f % 4) << 32) | (f << 29) | (((f * 5 + 2) % 12) << 25) | (((f * 7 + 4) % 32) << 20) | (((f * 11 + 9) % 32) << 15) | (f * 4099 + 777) )))
     "$OUT/sf_lab" song "$code" "$f" 75 "$OUT/form$f.wav" > "$OUT/form$f.txt"
-    run "form $f ($(sed -n 's/^form \([A-Z ]*\) key.*/\1/p' "$OUT/form$f.txt")): no clips, no silence, loudness in range" \
+    run "form $f ($(sed -n 's/^form \([A-Z ]*\) key.*/\1/p' "$OUT/form$f.txt")): no clips, no clicks, no silence, loudness in range" \
         python3 tests/sf_analyze.py "$OUT/form$f.wav" --check
 done
 "$OUT/sf_lab" quiet 0 "$OUT/quiet.wav" > /dev/null

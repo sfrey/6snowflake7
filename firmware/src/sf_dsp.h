@@ -119,7 +119,8 @@ typedef struct {
     uint32_t grow_t;                             /* blocks between sprouts */
     int32_t click, nlp, nlp2, nlp3;              /* attack tick, noise filters */
     int32_t breath;                              /* Q15 */
-    uint32_t vib_ph;
+    uint32_t vib_ph, spin_ph;
+    int32_t gl, gr;                              /* the pan gains last block (ramped: no zipper) */
     uint8_t stage, note, habit, layer, vel, pan, id;
     uint32_t order;
 } sf_voice_t;
@@ -216,8 +217,11 @@ static void sf_note_on(uint32_t layer, uint32_t habit, uint32_t note, uint32_t v
     v->age = 0;
     v->gate_left = len_blocks;
     v->vib_ph = sf_rand_a();
-    if (v->stage == ST_OFF)
+    v->spin_ph = sf_rand_a();
+    if (v->stage == ST_OFF) {
         for (k = 0; k < SF_NP; k++) { v->cur[k] = 0; v->ph[k] = sf_rand_a(); }
+        v->gl = -1;                              /* (silent: its pan may start where it likes) */
+    }
     if (layer == LY_LIVE) {
         v->atk_step = 32767u / SF_TAU_BLOCKS[sf_p.atk >> 1] + 1u;
         v->dec_m = SF_DECAY_Q16[sf_p.dec >> 1];
@@ -333,6 +337,9 @@ static void sf_voice_render(sf_voice_t *v, uint32_t vib_inc_q16)
             }
             tgt = (int32_t)(((int64_t)base * g >> 15) * (v->pd[k] >> 1) >> 15);
             tgt = (tgt * v->env) >> 15;
+            /* a partial may fall at most 1/16 of full scale a block (~6 ms from full to nothing): a voice taken
+             * over by a new note mid-sound, or a partial that waits to sprout, used to drop in 16 samples: a click */
+            if (tgt < cur - 2048) tgt = cur - 2048;
         }
         if (!tgt && !cur) continue;
         da = (tgt - cur) / (int32_t)SF_BLK;
@@ -359,16 +366,25 @@ static void sf_voice_render(sf_voice_t *v, uint32_t vib_inc_q16)
     }
     /* SPIN: the voices turn slowly around the listener */
     pan = (int32_t)v->pan;
+    /* (its own phase, an eighth of the vibrato's speed: it once read the vibrato's phase >> 3, which jumped back
+     * every time that phase wrapped round, throwing the voice across the stereo field: a crackle) */
+    v->spin_ph += vib_inc_q16 >> 3;
     if (sf_p.spin) {
-        int32_t sw = (sf_sin(v->vib_ph >> 3) * (int32_t)sf_p.spin) >> 16;   /* +-31 */
+        int32_t sw = (sf_sin(v->spin_ph) * (int32_t)sf_p.spin) >> 16;   /* +-31 */
         pan = sf_clamp(pan + sw / 2, 0, 64);
     }
     gl = (SF_PAN[pan] * gain) >> 15;
     gr = (SF_PAN[64 - pan] * gain) >> 15;
-    for (i = 0; i < SF_BLK; i++) {
-        int32_t s = mono[i];
-        sf_bus_dry[0][i] += (s * gl) >> 15;
-        sf_bus_dry[1][i] += (s * gr) >> 15;
+    if (v->gl < 0) { v->gl = gl; v->gr = gr; }   /* (a voice taken over mid-sound glides to its new place) */
+    {
+        int32_t dl = (gl - v->gl) / (int32_t)SF_BLK, dr = (gr - v->gr) / (int32_t)SF_BLK, cl = v->gl, cr = v->gr;
+        for (i = 0; i < SF_BLK; i++) {
+            int32_t s = mono[i];
+            cl += dl; cr += dr;
+            sf_bus_dry[0][i] += (s * cl) >> 15;
+            sf_bus_dry[1][i] += (s * cr) >> 15;
+        }
+        v->gl = gl; v->gr = gr;
     }
     {   /* the send to the pedals: pads and choir more, bass less */
         int32_t sg = v->layer == LY_BASS ? 6000 : v->layer == LY_PAD || v->layer == LY_CHOIR ? 26000 : 20000;
@@ -728,7 +744,7 @@ static void sf_fx_render(int32_t *out)
                 sf_ap_pos[k] = pos + 1u >= SF_AP_LEN[k] ? 0u : pos + 1u;
                 x = y;
             }
-            for (k = 0; k < 4u; k++) o[k] = sf_fdn_buf[sf_fdn_off[k] + sf_fdn_pos[k]];
+            for (k = 0; k < 4u; k++) o[k] = sf_fdn_buf[sf_fdn_off[k] + sf_fdn_pos[k]] * 2;   /* (the lines hold half: headroom) */
             for (k = 0; k < 4u; k++) {            /* each line darkens a little (damping) */
                 sf_fdn_lp[k] += ((o[k] - sf_fdn_lp[k]) * damp) >> 15;
                 o[k] = sf_fdn_lp[k];
@@ -736,7 +752,7 @@ static void sf_fx_render(int32_t *out)
             s = (o[0] + o[1] + o[2] + o[3]) >> 1;  /* Householder: o - (sum / 2) */
             for (k = 0; k < 4u; k++) {
                 int32_t y = (((o[k] - s) * fb) >> 15) + x;
-                sf_fdn_buf[sf_fdn_off[k] + sf_fdn_pos[k]] = sf_s16(y);
+                sf_fdn_buf[sf_fdn_off[k] + sf_fdn_pos[k]] = sf_s16(y >> 1);   /* (a loud, bright room clipped here: crackle) */
                 if (++sf_fdn_pos[k] >= SF_FDN_LEN[k]) sf_fdn_pos[k] = 0;
             }
             wl += o[0] + o[2];
@@ -793,21 +809,27 @@ static void sf_master_render(int32_t *out)
             if (a > peak) peak = a;
             out[2u * i + c] = x;
         }
-    /* the limiter: a block's peak against 26000 (-2 dBFS); fast down, slow up */
+    /* the limiter: a block's peak against 26000 (-2 dBFS); fast down, slow up. It looks one block (16 samples)
+     * ahead: the block played is the one before, and its gain glides down to what the coming block needs, so a
+     * peak never meets a sudden step in the gain (that step was a crackle on loud, limited passages) */
     if (peak > sf_lim_env) sf_lim_env = peak;
     else sf_lim_env -= (sf_lim_env >> 9) + 1;
     {
+        static int32_t held[2u * SF_BLK];
         int32_t g = sf_lim_env > 26000 ? (int32_t)((26000u * 32767u) / (uint32_t)sf_lim_env) : 32767;
         int32_t g0 = sf_lim_gain, dg;
         if (g > g0) g = g0 + ((g - g0) >> 4);   /* up: slowly */
-        else g0 = g;                             /* down: at once, for the whole block (no overshoot) */
         dg = (g - g0) / (int32_t)SF_BLK;
         for (i = 0; i < SF_BLK; i++) {
+            g0 += dg;
             for (c = 0; c < 2u; c++) {
-                int32_t x = (int32_t)(((int64_t)out[2u * i + c] * g0) >> 15), ax;
+                int32_t now = out[2u * i + c];
+                int32_t x = (int32_t)(((int64_t)held[2u * i + c] * g0) >> 15), ax;
+                held[2u * i + c] = now;
                 ax = x < 0 ? -x : x;
                 if (ax > 24000) {                 /* soft knee above -2.7 dBFS */
                     int32_t over = ax - 24000;
+                    if (over > 32767) over = 32767;
                     ax = 24000 + over - ((over * over) >> 15) / 2;
                     if (ax > 32000) ax = 32000;
                     x = x < 0 ? -ax : ax;
@@ -815,7 +837,6 @@ static void sf_master_render(int32_t *out)
                 if ((uint32_t)ax > sf_peak_meter) sf_peak_meter = (uint32_t)ax;
                 out[2u * i + c] = x;
             }
-            g0 += dg;
         }
         sf_lim_gain = g;
     }
