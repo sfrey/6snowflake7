@@ -744,7 +744,7 @@ static void sf_app_step(void)
         sf_toast("A NEW FLAKE GROWS");
     }
     if (rel & (1u << BTN_OCT_UP)) {
-        if (!g_oct_up_fired && g.oct < 2) { g.oct++; sf_toast("OCTAVE UP"); }
+        if (!g_oct_up_fired && g.oct < 2) { g.oct++; sf_toast(g.oct > 0 ? "OCTAVE UP" : "OCTAVE"); }
         g_oct_up_held = 0;
     }
     {
