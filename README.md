@@ -5,8 +5,8 @@ same code in your browser). You set the weather, a flake grows on screen, and th
 is one section of the song, read from the centre out.
 
 > [!WARNING]
-> **Beta 0.2, untested on devices.** 6❄7 builds and passes all of its checks on computers and in browsers, but it
-> has **not yet been flashed on a real FM-1**. Back up your FM-1's factory flash before you try it, and please report
+> **Beta 0.2.** 6❄7 has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
+> though it is designed to work with both. Back up your FM-1's factory flash before you try it, and please report
 > what happens.
 
 - **Studio (play it in your browser):** https://sfrey.github.io/6snowflake7/
@@ -39,7 +39,7 @@ is one section of the song, read from the centre out.
 Full-surprise flakes (form, scale, key, weather, seed, preset, lead voice), four scales per form, new flake codes,
 the code always on screen, a new page layout with master VOLUME and a DRUMS page, the version on the splash screen,
 and cleaner sound (Glacial's crackle and Aurora's wobble fixed). The studio's controls now follow the FM-1's pages.
-See [What's new](docs/MANUAL.md#whats-new-in-beta-02). Still untested on devices.
+See [What's new](docs/MANUAL.md#whats-new-in-beta-02). Still a beta.
 
 ## Try it
 

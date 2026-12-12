@@ -201,7 +201,7 @@ def page_shell(title: str, active: str, body: str) -> str:
 <body>
 <header><div class="bar">
   <a class="brand" href="index.html" aria-label="6 Snowflake 7, the studio">6❄7</a>
-  <span class="ver" title="Beta: untested on devices">v{VERSION} beta</span>
+  <span class="ver" title="Beta: tested on the original FM-1 flash chip, designed for both">v{VERSION} beta</span>
   <nav aria-label="Site">
     <a href="index.html"{cur("home")}>Studio</a>
     <a href="manual.html"{cur("manual")}>Manual</a>
@@ -233,8 +233,8 @@ def main():
 
     dl_body = f"""<h1>Download 6❄7 v{VERSION} beta</h1>
     <div class="card">
-      <p><strong>Beta, untested on devices.</strong> 6❄7 has been tested on computers and in browsers, not yet on a real
-      FM-1. If you try it, back up your factory flash first, and please report what happens.</p>
+      <p><strong>Beta.</strong> 6❄7 has been tested on an FM-1 with the original flash chip, not yet on one with the
+      newer chip, though it is designed to work with both. If you try it, back up your factory flash first, and please report what happens.</p>
       <a class="dl-btn" href="{FW_URL}">Download 6snowflake7.fwsc</a>
       <p>Identity <code>FM-1_94N</code>. Built from source by GitHub Actions, with a build provenance attestation and
       SHA-256 sums on the <a href="{REL_URL}">release page</a>.</p>

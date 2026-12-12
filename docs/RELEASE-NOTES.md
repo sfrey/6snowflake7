@@ -1,4 +1,4 @@
-Draft for testing: not published. **Beta, untested on devices**; back up your FM-1's factory flash first.
+Draft for testing: not published. **Beta: tested on an FM-1 with the original flash chip, not yet on one with the newer chip, though it is designed to work with both**; back up your FM-1's factory flash first.
 
 ## What's new in beta 0.2
 

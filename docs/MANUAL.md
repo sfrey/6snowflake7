@@ -3,8 +3,8 @@
 6❄7 ("6 Snowflake 7") turns the M-VAVE FM-1 into a snow-crystal music box. You choose the weather, a flake grows,
 and the flake plays as a song. Everything below also works in the browser studio, which runs the same code.
 
-> **Beta 0.2, untested on devices.** 6❄7 has been tested on computers and in browsers, but not yet on a real FM-1.
-> Flashing custom firmware is at your own risk. Back up first, and please report what happens.
+> **Beta 0.2.** 6❄7 has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
+> though it is designed to work with both. Flashing custom firmware is at your own risk. Back up first, and please report what happens.
 
 ## Before you flash
 
@@ -16,6 +16,9 @@ and the flake plays as a song. Everything below also works in the browser studio
    (or use the FM-1 Firmware Hub in Chrome or Edge). Don't unplug while it writes.
 4. **If an install is interrupted,** hold **OCT−** while powering on for the USB rescue mode, and install again.
 5. Its identity is `FM-1_94N`, so it keeps its own settings and does not overwrite another firmware's.
+6. **Both FM-1 flash chips** (the original and the newer one) are supported. Only the original has been tried so
+   far; if your FM-1 has the newer chip, please report how it goes. If the rescue screen ever says UNKNOWN FLASH,
+   settings are kept only until power-off and updates are refused: please report that too.
 
 To go back, install your previous firmware's `.fwsc` the same way.
 
@@ -180,7 +183,7 @@ offered.
 
 ## Recording your FM-1
 
-The FM-1 is also a USB audio input (untested on devices in this beta). Connect it to a computer with a USB data
+The FM-1 is also a USB audio input (not yet tried on an FM-1 in this beta). Connect it to a computer with a USB data
 cable and it appears as an input named **6snowflake7 FM-1** (44.1 or 48 kHz, stereo). Then record it like a
 microphone:
 
@@ -205,7 +208,7 @@ the FM-1 or the browser, and include the flake code.
 
 ## What's new in beta 0.2
 
-Still a beta, and still untested on devices.
+Still a beta: tested on an FM-1 with the original flash chip, designed for both chips.
 
 - **Every start shows the form first:** when a song starts, the top bar shows its form for a few seconds, then
   the arm it is on.

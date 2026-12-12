@@ -1,6 +1,6 @@
 # 6❄7 v0.2 beta cheat sheet
 
-Beta, untested on devices.
+Beta: tested on an FM-1 with the original flash chip, designed for both chips.
 
 | Do | How |
 | --- | --- |
