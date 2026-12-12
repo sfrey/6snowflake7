@@ -34,12 +34,12 @@ is one section of the song, read from the centre out.
 - **Accessible:** FM-1 Live screen reader support on the hardware; in the browser, every control works from the
   keyboard, there is a live spoken caption of what is playing, and the motion can be switched off.
 
-## New in v0.2 beta
+## New in beta 0.2
 
 Full-surprise flakes (form, scale, key, weather, seed, preset, lead voice), four scales per form, new flake codes,
 the code always on screen, a new page layout with master VOLUME and a DRUMS page, the version on the splash screen,
 and cleaner sound (Glacial's crackle and Aurora's wobble fixed). The studio's controls now follow the FM-1's pages.
-See [What's new](docs/MANUAL.md#whats-new-in-v02-beta). Still untested on devices.
+See [What's new](docs/MANUAL.md#whats-new-in-beta-02). Still untested on devices.
 
 ## Try it
 

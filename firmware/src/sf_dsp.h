@@ -183,13 +183,17 @@ static void sf_voice_setup_partials(sf_voice_t *v)
     }
 }
 
+/* how many voices may sound at once: SF_NV, or fewer while the FM-1's audio interrupt runs short of time
+ * (6snowflake7.c lowers it when a block takes over 3/4 of its time, and raises it again when there is room) */
+static volatile uint32_t sf_nv_cap = SF_NV;
 static sf_voice_t *sf_voice_pick(uint32_t layer)
 {
-    uint32_t i, best = 0, score_best = 0xFFFFFFFFu;
+    uint32_t i, best = 0, score_best = 0xFFFFFFFFu, on = 0;
+    for (i = 0; i < SF_NV; i++) on += sf_v[i].stage != ST_OFF;
     for (i = 0; i < SF_NV; i++) {
         sf_voice_t *v = &sf_v[i];
         uint32_t s;
-        if (v->stage == ST_OFF) s = 0;
+        if (v->stage == ST_OFF) s = on < sf_nv_cap ? 0u : 0xFFFFFFFEu;   /* (at the cap: take over a sounding one) */
         else if (v->stage == ST_REL) s = 0x10000000u + (uint32_t)v->env;
         else s = 0x40000000u + (v->layer == layer ? 0u : 0x10000000u) + (v->order & 0x0FFFFFFFu);
         if (s < score_best) { score_best = s; best = i; }
@@ -291,10 +295,17 @@ static void sf_voice_render(sf_voice_t *v, uint32_t vib_inc_q16)
         break;
     case ST_DEC:
         v->env = v->sus + (int32_t)(((int64_t)(v->env - v->sus) * v->dec_m) >> 16);
+        if (v->env < 40 && v->sus < 40) {         /* a struck sound that has died away: free the voice (it was
+                                                  * still computed, silently, until its note ended) */
+            v->env = 0;
+            v->stage = ST_OFF;
+            for (k = 0; k < SF_NP; k++) v->cur[k] = 0;
+            return;
+        }
         break;
     case ST_REL:
         v->env = (int32_t)(((int64_t)v->env * v->rel_m) >> 16);
-        if (v->env < 8) {
+        if (v->env < 40) {                       /* (-58 dB: done; the voice is free for the next note) */
             v->env = 0;
             v->stage = ST_OFF;
             for (k = 0; k < SF_NP; k++) v->cur[k] = 0;
@@ -356,7 +367,11 @@ static void sf_voice_render(sf_voice_t *v, uint32_t vib_inc_q16)
              * over by a new note mid-sound, or a partial that waits to sprout, used to drop in 16 samples: a click */
             if (tgt < cur - 2048) tgt = cur - 2048;
         }
-        if (!tgt && !cur) continue;
+        if (tgt > -4 && tgt < 4 && cur > -4 && cur < 4) {   /* inaudible (-78 dB): skip it */
+            v->cur[k] = 0;
+            v->ph[k] = ph + inc * SF_BLK;
+            continue;
+        }
         da = (tgt - cur) / (int32_t)SF_BLK;
         for (i = 0; i < SF_BLK; i++) {
             mono[i] += (sf_sini(ph) * cur) >> 15;

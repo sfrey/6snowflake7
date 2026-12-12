@@ -1,4 +1,4 @@
-# 6❄7 manual, v0.2 beta
+# 6❄7 v0.2 beta manual
 
 6❄7 ("6 Snowflake 7") turns the M-VAVE FM-1 into a snow-crystal music box. You choose the weather, a flake grows,
 and the flake plays as a song. Everything below also works in the browser studio, which runs the same code.
@@ -69,7 +69,7 @@ TEMP also makes the voices glassier (colder stretches the overtones); HUMID brig
 | GLO | GLOBAL: MIDI channel, evolve, moving pictures, START (play the flake when the FM-1 starts, or stay quiet) |
 | REC | keep the current flake in the gallery |
 | SAVE | save everything to flash (waits until the song stops) |
-| SEL (tap) | a lab note: the flake's habit, temperature and how much of it is ice |
+| SEL (tap) | a lab note: the flake's habit, temperature and how much of it is ice; tap again for the CPU load |
 
 The three encoders: **SELECT** changes the form, **ALGORITHM** the lead habit, **PRESETS** the preset.
 
@@ -165,14 +165,14 @@ Settings and the gallery are kept in your browser.
 Report problems and ideas on the [issues page](https://github.com/sfrey/6snowflake7/issues). Say whether it was
 the FM-1 or the browser, and include the flake code.
 
-## What's new in v0.2 beta
+## What's new in beta 0.2
 
 Still a beta, and still untested on devices.
 
 - **Every new flake is a full surprise.** Holding OCT+ (or each start of the FM-1 or the studio) rolls the form,
   scale, key, weather and seed, and also the preset and the lead voice. A key set with SEL + C4..B4 is kept.
 - **Four scales for every form:** major, Lydian, Dorian and minor, on SONG → SCALE and in the flake code.
-- **New flake codes,** one idea per place: form and scale, key, temperature, humidity, seed. Codes from v0.1 do
+- **New flake codes,** one idea per place: form and scale, key, temperature, humidity, seed. Codes from 0.1 do
   not grow the same flakes.
 - **The flake code is always on screen,** at the right of the top bar.
 - **New page layout:** SCALE on SONG, CHOIR on MIX, a new DRUMS page (KIT, DRUMS), and master VOLUME on the FLAKE
@@ -182,6 +182,10 @@ Still a beta, and still untested on devices.
 - **A start plays its flake** (GLOBAL → START, or "Play the flake on start" in the studio, turns that off), and the
   splash screen rests a moment longer so the version can be read.
 - **A battery indicator** at the right of the top bar (three bars, as the stock firmware reads the battery).
+- **Steadier sound on the FM-1:** voices that have died away are freed sooner, and if the sound ever needs more than
+  three quarters of the FM-1's time, fewer voices play at once until it has room again (a late block is a dropout,
+  and a dropout every block is a buzz). Tap SEL twice to see the load: `CPU 48% PK 83% V14` is the load now, its
+  peak, and how many voices may play (and `X` and a number, if any block was late).
 - **Smoother bass:** a repeated note now carries on in the voice already playing it, instead of stacking copies that
   made a rough, buzzing pulse (heard in D93-N3V2's first arm); the SEED arm's bass is softer and held.
 - **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a gallery

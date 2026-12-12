@@ -54,7 +54,9 @@ static sf_store_t g;                            /* what survives a power-off */
 static sf_patch_t *const gp = &g.patch;
 static uint8_t g_page, g_dirty, g_touched = 255, g_save_pending, g_growing, g_grow_play, g_grow_draw;
 static sf_code_t g_grow_code;
-static uint32_t g_toast_ms, g_flash_dirty_ms;
+static uint32_t g_toast_ms, g_flash_dirty_ms, g_sel_tap_ms;
+/* the audio interrupt's load, in % of its time (the FM-1 only; shown by a second tap of SEL) */
+static volatile uint32_t sf_cpu_now, sf_cpu_peak, sf_cpu_over;
 static char g_toast[40];
 static uint32_t g_rng = 0x2545F491u;
 static uint32_t g_idle_ok;
@@ -618,9 +620,20 @@ static void sf_app_step(void)
     }
 #endif
     if (b & (1u << BTN_SEL)) g_sel_used = 0;
-    if ((rel & (1u << BTN_SEL)) && !g_sel_used) {   /* SEL tapped: a lab note about the flake */
+    if ((rel & (1u << BTN_SEL)) && !g_sel_used && g_toast_ms && now - g_sel_tap_ms < 2500u) {
+        /* tapped again while the note shows: the sound's load (CPU now / its peak, the voices allowed, dropouts) */
+        char s[40] = "CPU ", n[8];
+        sf_utoa(n, sf_cpu_now); sf_cat(s, n, sizeof s); sf_cat(s, "% PK ", sizeof s);
+        sf_utoa(n, sf_cpu_peak); sf_cat(s, n, sizeof s); sf_cat(s, "% V", sizeof s);
+        sf_utoa(n, sf_nv_cap); sf_cat(s, n, sizeof s);
+        if (sf_cpu_over) { sf_cat(s, " X", sizeof s); sf_utoa(n, sf_cpu_over > 999u ? 999u : sf_cpu_over); sf_cat(s, n, sizeof s); }
+        sf_cpu_peak = 0;
+        g_sel_tap_ms = 0;
+        sf_toast(s);
+    } else if ((rel & (1u << BTN_SEL)) && !g_sel_used) {   /* SEL tapped: a lab note about the flake */
         char s[40] = "";
         char n[8];
+        g_sel_tap_ms = now | 1u;
         sf_cat(s, SF_NAKAYA_NAMES[sf_nakaya(SF_CODE_TEMP(g.code), SF_CODE_HUMID(g.code))], sizeof s);
         sf_cat(s, " -", sizeof s);
         sf_utoa(n, SF_CODE_TEMP(g.code) * 30u / 31u);
@@ -854,6 +867,9 @@ static void app_audio(int32_t *out, uint32_t n)
 {
     uint32_t b, i, v;
     static uint32_t vib_inc;
+#if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
+    uint32_t t0 = fm1_ticks();
+#endif
     vib_inc = (uint32_t)(sf_p.vib_rate + 24u) * 48700u;   /* ~0.75 .. 4.7 Hz (a step per 16-frame block) */
     for (b = 0; b + SF_BLK <= n; b += SF_BLK) {
         for (i = 0; i < SF_BLK; i++) { sf_bus_dry[0][i] = 0; sf_bus_dry[1][i] = 0; sf_bus_send[i] = 0; }
@@ -866,6 +882,19 @@ static void app_audio(int32_t *out, uint32_t n)
         sf_fx_render(out + 2u * b);
         sf_master_render(out + 2u * b);
     }
+#if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
+    {   /* a block late is a dropout, and dropouts every block are a buzz: keep well inside the time. Over 3/4 of it,
+         * one voice fewer may sound (never under 8); under half for a second, one more again */
+        static uint32_t calm;
+        uint32_t budget = n * (FM1_TICKS_PER_US * 1000000u / 44100u), pct = (fm1_ticks() - t0) * 100u / (budget ? budget : 1u);
+        sf_cpu_now = pct;
+        if (pct > sf_cpu_peak) sf_cpu_peak = pct;
+        if (pct >= 100u) sf_cpu_over++;
+        if (pct > 75u) { calm = 0; if (sf_nv_cap > 8u) sf_nv_cap--; }
+        else if (pct < 50u) { if (++calm >= 172u && sf_nv_cap < SF_NV) { sf_nv_cap++; calm = 0; } }
+        else calm = 0;
+    }
+#endif
 }
 
 static void app_main(void)

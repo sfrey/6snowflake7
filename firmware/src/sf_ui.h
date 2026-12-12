@@ -218,7 +218,7 @@ static void sf_draw_splash_frame(uint32_t f)  /* f = 0..15 */
                 cv_line(bx, by, bx + DX[k2] * 4 / 1000, by + DY[k2] * 4 / 1000, c);
             }
             {   /* the version, under the name */
-                static const char ver[] = "V" APP_VER " BETA";
+                static const char ver[] = APP_VER " BETA";   /* (no V: it is not right after the name) */
                 cv_text(120 - text_w(&FONT_S, ver) / 2, 44, &FONT_S, ver, f > 6u ? C_MUTED : C_SLATE);
             }
         }

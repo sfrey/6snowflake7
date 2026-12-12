@@ -122,6 +122,7 @@ static void lab_overrides(int argc, char **argv)
     for (i = 2; i < argc; i++) {
         char *eq = strchr(argv[i], '=');
         if (!eq) continue;
+        if (!strncmp(argv[i], "cap=", 4)) { sf_nv_cap = (uint32_t)atoi(eq + 1); continue; }   /* fewer voices, as a busy FM-1 allows */
         if (!strncmp(argv[i], "hblead=", 7)) { sf_hb[0] = (uint8_t)atoi(eq + 1); ((sf_params_t *)&sf_p)->live_habit = sf_hb[0]; continue; }
         for (k = 0; k < sizeof F / sizeof F[0]; k++)
             if (!strncmp(argv[i], F[k].n, (size_t)(eq - argv[i])) && strlen(F[k].n) == (size_t)(eq - argv[i]))

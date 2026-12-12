@@ -1,4 +1,4 @@
-# 6❄7 cheat sheet, v0.2 beta
+# 6❄7 v0.2 beta cheat sheet
 
 Beta, untested on devices.
 
@@ -11,7 +11,7 @@ Beta, untested on devices.
 | Keep a flake | REC (see them: SEQ ×4) |
 | Save | SAVE |
 | Battery | top bar, right: 3 bars; amber = nearly empty; blue = on USB power |
-| Lab note | tap SEL |
+| Lab note | tap SEL (twice: the sound's CPU load) |
 
 | Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
