@@ -42,6 +42,7 @@ typedef struct {
     uint8_t choir, evolve, motion, gal_sel;
     uint8_t arp_on, arp_rate, arp_shape, arp_oct;
     uint8_t scale, volume;                       /* the scale now (as the form), the master level */
+    uint8_t start_quiet;                         /* 0: a start plays its flake (in what was padding: v5 saves read 0) */
     sf_code_t code;
     sf_code_t gallery[SF_NGAL];
     sf_patch_t patch;
@@ -82,7 +83,7 @@ static void sf_toast(const char *s)
 
 /* ------------------------------------------------------------------------------------------------ knobs */
 
-enum { K_PCT, K_TEMP, K_HABIT, K_FORM, K_BPM, K_KEY, K_KIT, K_ONOFF, K_MIDI, K_RATE, K_SHAPE, K_OCTS, K_SLOT, K_NONE, K_SCALE };
+enum { K_PCT, K_TEMP, K_HABIT, K_FORM, K_BPM, K_KEY, K_KIT, K_ONOFF, K_MIDI, K_RATE, K_SHAPE, K_OCTS, K_SLOT, K_NONE, K_SCALE, K_START };
 typedef struct { const char *lbl; uint8_t kind; uint8_t *p; } sf_knob_t;
 static const sf_knob_t SF_KNOBS[PG_COUNT][4] = {
     {{"TEMP", K_TEMP, &g.patch.temp}, {"HUMID", K_PCT, &g.patch.humid}, {"GROW", K_PCT, &g.patch.grow}, {"VOLUME", K_PCT, &g.volume}},
@@ -97,7 +98,7 @@ static const sf_knob_t SF_KNOBS[PG_COUNT][4] = {
     {{"KIT", K_KIT, &g.kit_over}, {"DRUMS", K_PCT, &g.patch.lvl_drum}, {"", K_NONE, 0}, {"", K_NONE, 0}},
     {{"SLOT", K_SLOT, &g.gal_sel}, {"", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},
     {{"ARP", K_ONOFF, &g.arp_on}, {"RATE", K_RATE, &g.arp_rate}, {"SHAPE", K_SHAPE, &g.arp_shape}, {"OCTS", K_OCTS, &g.arp_oct}},
-    {{"MIDI", K_MIDI, &g.midi_ch}, {"EVOLVE", K_ONOFF, &g.evolve}, {"MOTION", K_ONOFF, &g.motion}, {"", K_NONE, 0}},
+    {{"MIDI", K_MIDI, &g.midi_ch}, {"EVOLVE", K_ONOFF, &g.evolve}, {"MOTION", K_ONOFF, &g.motion}, {"START", K_START, &g.start_quiet}},
 };
 
 static uint32_t sf_kind_max(uint32_t kind)
@@ -110,6 +111,7 @@ static uint32_t sf_kind_max(uint32_t kind)
     case K_KEY: return 12u;
     case K_KIT: return KIT_COUNT;
     case K_ONOFF: return 1u;
+    case K_START: return 1u;
     case K_MIDI: return 16u;
     case K_RATE: return 3u;
     case K_SHAPE: return 2u;
@@ -134,6 +136,7 @@ static void sf_knob_text(uint32_t kind, uint32_t v, char *s)
     case K_KEY: if (!v) sf_cat(s, "AUTO", 12); else sf_cat(s, SF_NOTE_NAMES[(v - 1u) % 12u], 12); break;
     case K_KIT: if (!v) sf_cat(s, "AUTO", 12); else sf_cat(s, SF_KITS[(v - 1u) % KIT_COUNT].abbr, 12); break;
     case K_ONOFF: sf_cat(s, v ? "ON" : "OFF", 12); break;
+    case K_START: sf_cat(s, v ? "QUIET" : "PLAY", 12); break;
     case K_MIDI: if (!v) sf_cat(s, "OMNI", 12); else sf_utoa(s, v); break;
     case K_RATE: sf_cat(s, RATE[v & 3u], 12); break;
     case K_SHAPE: sf_cat(s, SHAPE[v % 3u], 12); break;
@@ -231,7 +234,7 @@ static void sf_defaults(void)
     g.motion = 1;
     g.gal_sel = 0;
     g.arp_on = 0; g.arp_rate = 2; g.arp_shape = 0; g.arp_oct = 1;
-    g.scale = 0; g.volume = 127;
+    g.scale = 0; g.volume = 127; g.start_quiet = 0;
     g.code = 0;
     for (i = 0; i < SF_NGAL; i++) g.gallery[i] = 0;
     sf_load_preset(0);
@@ -428,7 +431,7 @@ static void sf_app_init(void)
     if (settings_load(&g, sizeof g) != 0 || g.version != SF_STORE_VERSION || g.form >= FM_COUNT)
         sf_defaults();
     if (g.oct < -2 || g.oct > 2) g.oct = 0;
-    g.scale &= 3u;
+    g.scale &= 3u; g.start_quiet &= 1u;
     sf_apply_params();
 #if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
     g_rng ^= fm1_ticks();
@@ -448,6 +451,13 @@ static void sf_app_init(void)
             }
             if (fm1_in.notes || fm1_in.buttons) break;
         }
+        if (f == 16u) {                          /* then it rests, so the version can be read */
+            uint32_t t0 = fm1_ms;
+            while (fm1_ms - t0 < 1600u) {
+                platform_poll();
+                if (fm1_in.notes || fm1_in.buttons) break;
+            }
+        }
     }
 #endif
     lcd_fill(0, 0, 240, 240, C_BG);
@@ -462,7 +472,11 @@ static void sf_app_init(void)
     }
 #endif
     if (!g_rng) g_rng = 0x2545F491u;
-    sf_new_flake(0);
+#if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
+    sf_new_flake(g.start_quiet ? 0u : 1u);           /* START on GLOBAL: play it as soon as it has grown */
+#else
+    sf_new_flake(0);                                 /* (the studio plays it from its Start button) */
+#endif
 #if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
     {   uint32_t next = sf_rand_m(); blob_save(SF_DICE_BLOB, &next, sizeof next); }   /* (one small write a start) */
 #endif
@@ -872,6 +886,7 @@ WASM_EXPORT uint32_t wasm_get(uint32_t id)
     case 26: return SF_NGAL;
     case 27: return sc->form;
     case 28: return g.arp_on;
+    case 29: return g.start_quiet;
     default:
         if (id >= 100u && id < 100u + SF_NGAL) return g.gallery[id - 100u] != 0;   /* (the codes: wasm_code) */
         return 0;
@@ -993,7 +1008,7 @@ WASM_EXPORT void wasm_store_loaded(void)
 {
     if (g.version != SF_STORE_VERSION || g.form >= FM_COUNT) sf_defaults();
     if (g.oct < -2 || g.oct > 2) g.oct = 0;
-    g.scale &= 3u;
+    g.scale &= 3u; g.start_quiet &= 1u;
     g_dirty = D_ALL;
     g_rng ^= SF_CODE_LO(g.code) * 2654435761u + fm1_ms;
     if (!g_rng) g_rng = 0x2545F491u;

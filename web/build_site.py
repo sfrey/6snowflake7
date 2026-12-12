@@ -32,6 +32,7 @@ header {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
 }
 .brand { font-weight: 800; letter-spacing: 0.08em; color: #bcd6f2; text-decoration: none; }
+.ver { font-size: 12px; color: #9fb7d9; border: 1px solid rgba(159,183,217,0.5); border-radius: 999px; padding: 1px 8px; margin-right: auto; margin-left: 8px; }
 nav { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; }
 nav a { color: #bcd6f2; text-decoration: none; padding: 4px 8px; border-radius: 6px; }
 nav a:hover, nav a.active { color: #fff; background: rgba(188, 214, 242, 0.14); }
@@ -182,6 +183,9 @@ def md_to_html(md: str) -> str:
     close_lists()
     return "\n".join(out)
 
+VERSION = "0.2"   # shown on every page (and in the manual and cheat sheet titles)
+
+
 def page_shell(title: str, active: str, body: str) -> str:
     def cur(name: str) -> str:
         return ' aria-current="page"' if active == name else ""
@@ -197,6 +201,7 @@ def page_shell(title: str, active: str, body: str) -> str:
 <body>
 <header><div class="bar">
   <a class="brand" href="index.html" aria-label="6 Snowflake 7, the studio">6❄7</a>
+  <span class="ver" title="Beta: untested on devices">v{VERSION} beta</span>
   <nav aria-label="Site">
     <a href="index.html"{cur("home")}>Studio</a>
     <a href="manual.html"{cur("manual")}>Manual</a>
@@ -225,7 +230,7 @@ def main():
     (SITE / "manual.html").write_text(page_shell("Manual", "manual", md_to_html(manual_md)), encoding="utf-8")
     (SITE / "cheatsheet.html").write_text(page_shell("Cheat sheet", "cheatsheet", md_to_html(cheat_md)), encoding="utf-8")
 
-    dl_body = f"""<h1>Download 6❄7 v0.2 beta</h1>
+    dl_body = f"""<h1>Download 6❄7 v{VERSION} beta</h1>
     <div class="card">
       <p><strong>Beta, untested on devices.</strong> 6❄7 has been tested on computers and in browsers, not yet on a real
       FM-1. If you try it, back up your factory flash first, and please report what happens.</p>

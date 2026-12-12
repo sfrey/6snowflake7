@@ -467,7 +467,7 @@ registerProcessor('snow67-out', SnowOut);`;
       const box = document.createElement('div'); box.className = 'sliders'; deep.appendChild(box);
       for (let k = 0; k < 4; k++) {
         if (pg === PG.SONG && k <= 1) continue;     // the form and scale have their own chips
-        if (pg === PG.GLOBAL && k >= 1) continue;   // evolve and motion are checkboxes
+        if (pg === PG.GLOBAL && k >= 1) continue;   // evolve, motion and start are checkboxes
         slider(box, pg, k);
       }
     }
@@ -501,6 +501,7 @@ registerProcessor('snow67-out', SnowOut);`;
     $('habit').value = String(knob(PG.VOICE, 0));
     $('evolve').checked = !!knob(PG.GLOBAL, 1);
     $('motion').checked = !!knob(PG.GLOBAL, 2);
+    $('autoplay').checked = !knob(PG.GLOBAL, 3);
     scales.querySelectorAll('input').forEach((r) => { r.checked = +r.value === knob(PG.SONG, 1); });
     const fz = moves.querySelector('[data-freeze]');
     fz.setAttribute('aria-pressed', get(20) ? 'true' : 'false');
@@ -530,7 +531,7 @@ registerProcessor('snow67-out', SnowOut);`;
     return false;
   }
   function wire() {
-    $('btn-start').addEventListener('click', async () => { await ensureAudio(); if (!get(0) && !get(6)) ex.wasm_play(1); $('btn-play').focus(); });
+    $('btn-start').addEventListener('click', async () => { await ensureAudio(); if (!get(0) && !get(6) && !get(29)) ex.wasm_play(1); $('btn-play').focus(); });
     $('btn-play').addEventListener('click', async () => { await ensureAudio(); ex.wasm_play(get(0) ? 0 : 1); });
     $('btn-grow').addEventListener('click', async () => { await ensureAudio(); ex.wasm_new_flake((Math.random() * 4294967295) >>> 0, 1); caption(true); });
     const load = async () => {
@@ -554,6 +555,7 @@ registerProcessor('snow67-out', SnowOut);`;
     hs.addEventListener('change', () => knobSet(PG.VOICE, 0, +hs.value));
     $('evolve').addEventListener('change', (e) => knobSet(PG.GLOBAL, 1, e.target.checked ? 1 : 0));
     $('motion').addEventListener('change', (e) => knobSet(PG.GLOBAL, 2, e.target.checked ? 1 : 0));
+    $('autoplay').addEventListener('change', (e) => knobSet(PG.GLOBAL, 3, e.target.checked ? 0 : 1));   // START: PLAY or QUIET
     $('btn-rec').addEventListener('click', async (e) => {
       const b = e.currentTarget;
       if (!rec) { await ensureAudio(); rec = []; b.textContent = 'Stop and save the WAV'; b.setAttribute('aria-pressed', 'true'); return; }

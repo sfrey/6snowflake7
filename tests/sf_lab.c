@@ -18,7 +18,7 @@
 
 static int16_t *lab_wav;
 static uint32_t lab_n, lab_cap;
-static uint64_t lab_cycles, lab_frames, lab_worst;
+static uint64_t lab_cycles, lab_frames, lab_worst, lab_stacked;
 static inline uint64_t lab_rdtsc(void)
 {
 #if defined(__x86_64__) || defined(__i386__)
@@ -41,6 +41,39 @@ static void lab_render(uint32_t frames)
         dt = lab_rdtsc() - t0;
         lab_cycles += dt; lab_frames += n;
         if (n == 256u && dt > lab_worst) lab_worst = dt;
+        {   /* no stacking: one voice per pitch per layer, and one bass (stacked copies of a low pitch buzzed) */
+            uint32_t a, b2;
+            for (a = 0; a < SF_NV; a++)
+                for (b2 = a + 1u; b2 < SF_NV; b2++)
+                    if (sf_v[a].stage != ST_OFF && sf_v[b2].stage != ST_OFF && sf_v[a].layer == sf_v[b2].layer &&
+                        sf_v[a].layer != LY_LIVE &&
+                        (sf_v[a].note == sf_v[b2].note ||
+                         (sf_v[a].layer == LY_BASS && sf_v[a].stage != ST_REL && sf_v[b2].stage != ST_REL)))
+                        lab_stacked++;
+        }
+        if (getenv("LAB_LOAD")) {   /* per 256-frame interrupt: active voices and cycles (LAB_LOAD=1) */
+            static uint32_t sec_frames, sec_vmax, sec_blocks; static int32_t sec_gmin = 32767; static uint64_t sec_dt[200];
+            uint32_t v, nv = 0;
+            for (v = 0; v < SF_NV; v++) nv += sf_v[v].stage != ST_OFF;
+            if (nv > sec_vmax) sec_vmax = nv;
+            if (sf_lim_gain < sec_gmin) sec_gmin = sf_lim_gain;
+            if (getenv("LAB_VOICES") && lab_n % 11025u < 256u) {
+                fprintf(stderr, "%5.2f s:", lab_n / 44100.0);
+                for (v = 0; v < SF_NV; v++) if (sf_v[v].stage != ST_OFF)
+                    fprintf(stderr, " L%u/h%u/n%u/s%u/a%d", sf_v[v].layer, sf_v[v].habit, sf_v[v].note, sf_v[v].stage, (int)(sf_v[v].cur[0] >> 8));
+                fprintf(stderr, "\n");
+            }
+            if (sec_blocks < 200u) sec_dt[sec_blocks++] = dt;
+            sec_frames += n;
+            if (sec_frames >= 44100u) {
+                uint64_t mx = 0, sum = 0; uint32_t k;
+                for (k = 0; k < sec_blocks; k++) sum += sec_dt[k];
+                mx = sum / (sec_blocks ? sec_blocks : 1u);
+                fprintf(stderr, "load %3u s  voices max %2u  limiter %5.1f dB  cycles/block avg %6llu\n", (unsigned)(lab_n / 44100u), sec_vmax, 20.0 * log10(sec_gmin / 32767.0),
+                        (unsigned long long)mx);
+                sec_frames = 0; sec_vmax = 0; sec_gmin = 32767; sec_blocks = 0;
+            }
+        }
         if (lab_n + n > lab_cap) { lab_cap = (lab_n + n) * 2u; lab_wav = realloc(lab_wav, lab_cap * 4u); }
         for (i = 0; i < 2u * n; i++) lab_wav[2u * lab_n + i] = (int16_t)sf_clamp(blk[i], -32767, 32767);
         lab_n += n;
@@ -89,6 +122,7 @@ static void lab_overrides(int argc, char **argv)
     for (i = 2; i < argc; i++) {
         char *eq = strchr(argv[i], '=');
         if (!eq) continue;
+        if (!strncmp(argv[i], "hblead=", 7)) { sf_hb[0] = (uint8_t)atoi(eq + 1); ((sf_params_t *)&sf_p)->live_habit = sf_hb[0]; continue; }
         for (k = 0; k < sizeof F / sizeof F[0]; k++)
             if (!strncmp(argv[i], F[k].n, (size_t)(eq - argv[i])) && strlen(F[k].n) == (size_t)(eq - argv[i]))
                 ((uint8_t *)&sf_p)[F[k].off] = (uint8_t)atoi(eq + 1);
@@ -141,6 +175,7 @@ int main(int argc, char **argv)
         sf_seq_req = 3;
         lab_render((uint32_t)atoi(argv[4]) * 44100u);
         lab_write(argv[5]);
+        if (lab_stacked) { printf("FAIL: %llu blocks with a pitch stacked in two voices of a layer\n", (unsigned long long)lab_stacked); return 1; }
         printf("cpu: %llu cycles per frame on average, %llu in the worst block (x86 TSC)\n",
                (unsigned long long)(lab_cycles / (lab_frames ? lab_frames : 1)), (unsigned long long)(lab_worst / 256u));
         printf("form %s key %s %s bpm %u bars %u steps %u flake steps %u maxd %u plate %u dens %u branch %04x\n",

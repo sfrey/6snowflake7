@@ -1,4 +1,6 @@
-# 6❄7 cheat sheet
+# 6❄7 cheat sheet, v0.2 beta
+
+Beta, untested on devices.
 
 | Do | How |
 | --- | --- |
@@ -23,7 +25,7 @@
 | DRUMS (SEQ ×3) | KIT | DRUMS | | |
 | GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | |
 | FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
-| GLOBAL (GLO) | MIDI | EVOLVE | MOTION | |
+| GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
 
 | Hold SEL + | |
 | --- | --- |

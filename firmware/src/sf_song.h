@@ -529,8 +529,13 @@ static void sf_seq_step_play(const sf_score_t *sc, uint32_t st)
     if ((mask & TR_LEAD) && sc->lead[st])
         sf_note_on(LY_LEAD, sf_hb[0], sc->lead[st], 92u + (s == 0u ? 14u : 0u) - (sf_rand_a() >> 29),
                    sf_step_blocks(sc->lead_len[st]), 30u);
-    if ((mask & TR_BASS) && sc->bass[st])
-        sf_note_on(LY_BASS, sf_hb[3], sc->bass[st], 100u, sf_step_blocks(sc->bass_len[st]), 32u);
+    if ((mask & TR_BASS) && sc->bass[st]) {
+        if (st < (uint32_t)sc->bars * 16u) {   /* the SEED arm: a soft bass on the beat and the half, held (the arm's
+                                                * boost made a pulsed bass the loudest thing in it, a buzz on a small speaker) */
+            if ((s & 7u) == 0u) sf_note_on(LY_BASS, sf_hb[3], sc->bass[st], 56u, sf_step_blocks(sc->bass_len[st] > 8u ? sc->bass_len[st] : 8u), 32u);
+        } else
+            sf_note_on(LY_BASS, sf_hb[3], sc->bass[st], 100u, sf_step_blocks(sc->bass_len[st]), 32u);
+    }
     if ((mask & TR_SPARK) && sc->spark[st])
         sf_note_on(LY_SPARK, sf_hb[2], sc->spark[st], 60u + (sf_rand_a() >> 28), sf_step_blocks(3), 8u + (sf_rand_a() >> 27));
     if ((mask & TR_DRUM) && sc->drum[st] && !sf_p.hush) {

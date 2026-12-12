@@ -1,4 +1,4 @@
-# 6❄7 manual
+# 6❄7 manual, v0.2 beta
 
 6❄7 ("6 Snowflake 7") turns the M-VAVE FM-1 into a snow-crystal music box. You choose the weather, a flake grows,
 and the flake plays as a song. Everything below also works in the browser studio, which runs the same code.
@@ -21,9 +21,10 @@ To go back, install your previous firmware's `.fwsc` the same way.
 
 ## The first minute
 
-1. Switch on. A crystal nucleates on the splash screen, with the version under the name (any key skips it), then a
-   surprise flake grows.
-2. Press **PLAY**. The song starts at the centre of the flake. The arm that is playing glows amber, out to the tip.
+1. Switch on. A crystal nucleates on the splash screen and rests a moment, with the version under the name (any key
+   skips it). Then a surprise flake grows and starts to play. (To start quietly instead, set GLOBAL → START to QUIET
+   and press SAVE.)
+2. **PLAY** stops and starts the song. It starts at the centre of the flake. The arm that is playing glows amber, out to the tip.
 3. Hold **OCT+** for half a second: a surprise flake grows and plays. Its form, scale, key, weather and seed are all random, and so are the preset and the lead voice, even if you dialled them yourself. The form and Habit Pad move to match it. (A key set with SEL + C4..B4 is kept.)
 4. Press **HOME** twice to see the **Habit Pad**, and turn knobs 1 and 2 to change the weather.
 
@@ -65,7 +66,7 @@ TEMP also makes the voices glassier (colder stretches the overtones); HUMID brig
 | LFO | SHIMMER: vibrato, its rate, spin (stereo motion), twinkle |
 | SEQ | SONG (form, scale, key, tempo), MIX (lead, pad, bass, choir), DRUMS (kit, drum level), GALLERY, in turn |
 | ARP | FLURRY ARP: on/off, rate, shape (up, down, Koch), octaves |
-| GLO | GLOBAL: MIDI channel, evolve, moving pictures |
+| GLO | GLOBAL: MIDI channel, evolve, moving pictures, START (play the flake when the FM-1 starts, or stay quiet) |
 | REC | keep the current flake in the gallery |
 | SAVE | save everything to flash (waits until the song stops) |
 | SEL (tap) | a lab note: the flake's habit, temperature and how much of it is ice |
@@ -101,10 +102,10 @@ The four knobs under the screen change with the page. The page's name and the fl
 | DRUMS (SEQ ×3) | KIT | DRUMS | | |
 | GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | |
 | FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
-| GLOBAL (GLO) | MIDI | EVOLVE | MOTION | |
+| GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
 
 FORM, SCALE and KEY regrow the song from the same seed, so you hear the same flake in another form, scale or key.
-VOLUME is the master volume (it is saved with SAVE).
+VOLUME is the master volume (it is saved with SAVE). START on GLOBAL is PLAY (a start plays its flake) or QUIET.
 
 ## Voices (habits)
 
@@ -176,6 +177,10 @@ Still a beta, and still untested on devices.
   page. The version is on the splash screen.
 - **Cleaner sound:** a crackle in Glacial (three separate clicks) and wobble in Aurora fixed, calmer vibrato and
   twinkle, a louder SEED arm, a softer and rarer cave drip, and wind that stops with the song.
+- **A start plays its flake** (GLOBAL → START, or "Play the flake on start" in the studio, turns that off), and the
+  splash screen rests a moment longer so the version can be read.
+- **Smoother bass:** a repeated note now carries on in the voice already playing it, instead of stacking copies that
+  made a rough, buzzing pulse (heard in D93-N3V2's first arm); the SEED arm's bass is softer and held.
 - **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a gallery
   8 or 4 across, and presses that never select text or get lost on touch screens. The Habit Pad's NEEDLE region
-  is teal, as on the FM-1.
+  is teal, as on the FM-1, and the app icon is the splash screen's crystal.

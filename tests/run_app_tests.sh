@@ -28,6 +28,10 @@ for f in 0 1 2 3 4 5; do
     run "form $f ($(sed -n 's/^form \([A-Z ]*\) key.*/\1/p' "$OUT/form$f.txt")): no clips, no clicks, no silence, loudness in range" \
         python3 tests/sf_analyze.py "$OUT/form$f.wav" --check
 done
+# D93-N3V2 (Flurry, A Lydian): its first arm's pulsed low A once stacked six copies of itself and buzzed
+run "D93-N3V2: no pitch stacked in two voices, in any of the 12 presets" sh -c \
+    'for p in 0 1 2 3 4 5 6 7 8 9 10 11; do "$1" song 1723a8f62 $p 40 "$2" > /dev/null || exit 1; done' _ "$OUT/sf_lab" "$OUT/d93.wav"
+run "D93-N3V2: no clips, no clicks, no silence, loudness in range" python3 tests/sf_analyze.py "$OUT/d93.wav" --check
 "$OUT/sf_lab" quiet 0 "$OUT/quiet.wav" > /dev/null
 run "stopped: the instrument is silent (no hum, no DC, no drips above -60 dBFS)" python3 tests/sf_analyze.py "$OUT/quiet.wav" --quiet
 

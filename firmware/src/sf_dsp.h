@@ -206,7 +206,21 @@ static void sf_note_on(uint32_t layer, uint32_t habit, uint32_t note, uint32_t v
     if (note > 127u || habit >= HB_COUNT) return;
     while (note < 24u) note += 12u;
     while (note > 108u) note -= 12u;
-    v = sf_voice_pick(layer);
+    /* One voice per pitch per layer, and one bass: a repeated note (or the next bass note) takes over the voice
+     * still sounding it, with its phases and level, instead of stacking a new one on top. Stacked copies of the
+     * same low pitch start at random phases, so each new one made the sum jump (a rough, buzzing pulse in a
+     * pulsed bass), and they used up the voices. */
+    v = 0;
+    if (layer != LY_LIVE)
+        for (k = 0; k < SF_NV; k++)
+            if (sf_v[k].stage != ST_OFF && sf_v[k].layer == layer && (sf_v[k].note == note || layer == LY_BASS)) {
+                if (!v || sf_v[k].order > v->order) v = &sf_v[k];
+            }
+    if (v && layer == LY_BASS)                   /* (any other bass still ringing lets go) */
+        for (k = 0; k < SF_NV; k++)
+            if (&sf_v[k] != v && sf_v[k].stage != ST_OFF && sf_v[k].layer == LY_BASS && sf_v[k].stage != ST_REL)
+                sf_v[k].stage = ST_REL;
+    if (!v) v = sf_voice_pick(layer);
     h = &SF_HABITS[habit];
     v->habit = (uint8_t)habit;
     v->layer = (uint8_t)layer;
