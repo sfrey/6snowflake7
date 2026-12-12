@@ -65,7 +65,7 @@ TEMP also makes the voices glassier (colder stretches the overtones); HUMID brig
 | ENV | ENVELOPE: attack, decay, sustain, release |
 | LFO | SHIMMER: vibrato, its rate, spin (stereo motion), twinkle |
 | SEQ | SONG (form, scale, key, tempo), MIX (lead, pad, bass, choir), DRUMS (kit, drum level), GALLERY, CODE, in turn |
-| ARP | FLURRY ARP: on/off, rate, shape (up, down, Koch), octaves |
+| ARP | DRIFT ARP: on/off, rate, shape (up, down, Koch), octaves |
 | GLO | GLOBAL: MIDI channel, evolve, moving pictures, START (play the flake when the FM-1 starts, or stay quiet) |
 | REC | keep the current flake in the gallery |
 | SAVE | save everything to flash (waits until the song stops) |
@@ -79,7 +79,7 @@ The three encoders: **SELECT** changes the form, **ALGORITHM** the lead habit, *
 | --- | --- |
 | F3 | Permafrost: freeze the rooms (press again to thaw) |
 | F♯3 | Thaw: while held, everything droops and darkens |
-| G3 | Flurry: while held, the notes scatter |
+| G3 | Icefall: while held, icicles tumble over the chord |
 | G♯3 | Avalanche: a rush down, once |
 | A3 | Whiteout: a gust of wind while held |
 | A♯3 | Hush: the drums step out while held |
@@ -104,7 +104,7 @@ powers the FM-1 over USB.
 | DRUMS (SEQ ×3) | KIT | DRUMS | | |
 | GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | EMPTY |
 | CODE (SEQ ×5) | PLACE | CHAR | PLAY grows | |
-| FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
+| DRIFT ARP (ARP) | ARP | RATE | SHAPE | OCTS |
 | GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
 
 FORM, SCALE and KEY regrow the song from the same seed, so you hear the same flake in another form, scale or key.
@@ -126,7 +126,7 @@ Crunch, Icicle, Lake Song, Hush, Crackle, Avalanche. Each form picks one; DRUMS 
 
 ## Presets
 
-Music Box, First Frost, Ice Pop, Flurry, North Light, Whiteout, Lake Song, Hoarfrost, Snow Choir, Glass Harp,
+Music Box, First Frost, Ice Pop, Squall, North Light, Whiteout, Lake Song, Hoarfrost, Snow Choir, Glass Harp,
 Polar Night, Bentley.
 
 ## Flake codes
@@ -207,6 +207,10 @@ the FM-1 or the browser, and include the flake code.
 
 Still a beta, and still untested on devices.
 
+- **Every start shows the form first:** when a song starts, the top bar shows its form for a few seconds, then
+  the arm it is on.
+- **One Flurry:** Flurry is now only a form. The move on G3 is **Icefall**, the arpeggiator page is **DRIFT ARP**,
+  and the preset is **Squall**.
 - **Record in the studio, as MP3 or WAV,** with the red-dot button beside Play and Grow. Recording the FM-1 itself
   over USB is explained under [Recording your FM-1](#recording-your-fm-1).
 

@@ -31,7 +31,7 @@ static void app_idle(void);
 
 enum { PG_HOME, PG_HABIT, PG_W1, PG_W2, PG_VOICE, PG_ENV, PG_SHIM, PG_SONG, PG_MIX, PG_DRUMS, PG_GALLERY, PG_ARP, PG_GLOBAL, PG_CODE, PG_COUNT };
 static const char *const SF_PAGE_NAMES[PG_COUNT] = {
-    "FLAKE", "HABIT PAD", "WEATHER I", "WEATHER II", "VOICE", "ENVELOPE", "SHIMMER", "SONG", "MIX", "DRUMS", "GALLERY", "FLURRY ARP",
+    "FLAKE", "HABIT PAD", "WEATHER I", "WEATHER II", "VOICE", "ENVELOPE", "SHIMMER", "SONG", "MIX", "DRUMS", "GALLERY", "DRIFT ARP",
     "GLOBAL", "CODE"};
 
 #define SF_NGAL 8u
@@ -55,6 +55,8 @@ static sf_patch_t *const gp = &g.patch;
 static uint8_t g_page, g_dirty, g_touched = 255, g_save_pending, g_growing, g_grow_play, g_grow_draw;
 static sf_code_t g_grow_code;
 static uint32_t g_toast_ms, g_flash_dirty_ms, g_sel_tap_ms;
+static uint32_t g_toast_len = 1600u;              /* how long the toast stays (the form at a start: longer) */
+static uint8_t g_was_playing;
 static sf_code_t g_edit;                        /* the CODE page: the code being typed, and the place at the cursor */
 static uint8_t g_edit_place;
 static uint8_t g_empty_n;                       /* GALLERY knob 4: clicks towards emptying the slot (4 empty it) */
@@ -81,6 +83,7 @@ static void sf_toast(const char *s)
     g_toast[0] = 0;
     sf_cat(g_toast, s, sizeof g_toast);
     g_toast_ms = fm1_ms ? fm1_ms : 1u;
+    g_toast_len = 1600u;
     g_dirty |= D_BAR;
 #ifdef FM1_LIVE_SUPPORT
     fm1_live_sr_say(1u, s);
@@ -611,7 +614,7 @@ static void sf_perf_key(uint32_t k, uint32_t down)
     switch (k) {
     case 0: if (down) { p->freeze ^= 1u; sf_toast(p->freeze ? "PERMAFROST: FROZEN" : "PERMAFROST: THAWED"); } break;
     case 1: p->thaw = (uint8_t)down; if (down) sf_toast("THAW"); break;
-    case 2: sf_flurry_hold = (uint8_t)down; if (down) sf_toast("FLURRY"); break;
+    case 2: sf_flurry_hold = (uint8_t)down; if (down) sf_toast("ICEFALL"); break;
     case 3: if (down) { sf_aval_req = 1; sf_toast("AVALANCHE!"); } break;
     case 4: p->gust = (uint8_t)down; if (down) sf_toast("WHITEOUT GUST"); break;
     case 5: p->hush = (uint8_t)down; if (down) sf_toast("HUSH: DRUMS OUT"); break;
@@ -912,7 +915,12 @@ static void sf_app_step(void)
     if (g_save_pending && !sf_seq_playing) sf_save_flash();
 
     /* 5) the screen: only what changed */
-    if (g_toast_ms && now - g_toast_ms > 1600u) { g_toast_ms = 0; g_dirty |= D_BAR; }
+    if (sf_seq_playing && !g_was_playing) {     /* every start of a song: its form for a few seconds, then the arm */
+        sf_toast(SF_FORMS[sf_scores[sf_seq_cur].form % FM_COUNT].name);
+        g_toast_len = 2600u;
+    }
+    g_was_playing = sf_seq_playing;
+    if (g_toast_ms && now - g_toast_ms > g_toast_len) { g_toast_ms = 0; g_dirty |= D_BAR; }
     if (sf_seq_playing && !g_growing && g_page != PG_HABIT && g_page != PG_GALLERY && g_page != PG_CODE) {
         const sf_score_t *sc = &sf_scores[sf_seq_cur];
         uint32_t st = sf_seq_step, spsec = (uint32_t)sc->bars * 16u, sec = st / spsec;

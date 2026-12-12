@@ -242,7 +242,7 @@ registerProcessor('snow67-out', SnowOut);`;
 
   const MOVES = [
     ['Permafrost', 'freeze the rooms (toggle)', true], ['Thaw', 'everything droops and darkens'],
-    ['Flurry', 'the notes scatter'], ['Avalanche', 'a rush down, once'],
+    ['Icefall', 'icicles tumble'], ['Avalanche', 'a rush down, once'],
     ['Whiteout', 'a gust of wind'], ['Hush', 'the drums step out']];
   const moves = $('moves');
   MOVES.forEach(([name, what, toggle], i) => {

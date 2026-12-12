@@ -30,14 +30,14 @@ Beta, untested on devices.
 | DRUMS (SEQ ×3) | KIT | DRUMS | | |
 | GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | EMPTY (4 clicks →) |
 | CODE (SEQ ×5) | PLACE | CHAR | PLAY grows | |
-| FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
+| DRIFT ARP (ARP) | ARP | RATE | SHAPE | OCTS |
 | GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
 
 | Hold SEL + | |
 | --- | --- |
 | F3 | Permafrost (toggle) |
 | F♯3 | Thaw |
-| G3 | Flurry |
+| G3 | Icefall |
 | G♯3 | Avalanche |
 | A3 | Whiteout gust |
 | A♯3 | Hush |

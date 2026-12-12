@@ -28,7 +28,7 @@ is one section of the song, read from the centre out.
 - **Six winter drum kits:** Crunch (boots on snow), Icicle, Lake Song (the "pew" of lake ice), Hush, Crackle, Avalanche.
 - **Weather pedals:** Rime, Hexad (an octave-and-fifth shimmer), Koch (echoes at 1/3 and 1/9 of the beat), Lake,
   Snow and Cave (rooms), Wind, Decay.
-- **Moves while it plays:** Permafrost (freeze the rooms), Thaw, Flurry, Avalanche, Whiteout gust, Hush.
+- **Moves while it plays:** Permafrost (freeze the rooms), Thaw, Icefall, Avalanche, Whiteout gust, Hush.
 - **Flake codes:** seven letters, like `58G-3ABC`, hold the whole song. Type one in and you hear the same flake.
 - **The Bentley gallery** keeps eight flakes, named for Wilson Bentley, who photographed snowflakes for 46 winters.
 - **Accessible:** FM-1 Live screen reader support on the hardware; in the browser, every control works from the
