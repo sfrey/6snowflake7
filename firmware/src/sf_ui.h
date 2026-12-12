@@ -143,11 +143,29 @@ static void sf_utoa(char *d, uint32_t v)
     d[i] = 0;
 }
 
+/* the battery, at the right of the top bar: -1 not read (nothing drawn), 0..3 bars, 4 = on USB power */
+#ifndef SF_BATT_INIT
+#define SF_BATT_INIT -1                          /* (host previews: -DSF_BATT_INIT=2) */
+#endif
+static int8_t sf_batt = SF_BATT_INIT;
+#define SF_BATT_W 22                             /* what it takes from the bar's right end */
+static void sf_draw_batt(void)
+{
+    int32_t x = 215, y = 6, k;
+    uint16_t c = sf_batt == 4 ? C_CYAN : sf_batt == 0 ? C_AMBER : C_MUTED;
+    cv_rect(x, y, 17, 1, c); cv_rect(x, y + 10, 17, 1, c);
+    cv_rect(x, y, 1, 11, c); cv_rect(x + 16, y, 1, 11, c);
+    cv_rect(x + 17, y + 3, 2, 5, c);             /* the nub */
+    for (k = 0; k < 3; k++)
+        if (sf_batt == 4 || k < sf_batt) cv_rect(x + 2 + k * 5, y + 2, 4, 7, c);
+}
 static void sf_draw_bar(const char *left, const char *right, uint16_t lc)
 {
+    int32_t rx = 234 - (sf_batt >= 0 ? SF_BATT_W : 0);
     cv_begin(240, 22, C_BAR);
     cv_text(6, 3, &FONT_S, left, lc);
-    cv_text(234 - text_w(&FONT_S, right), 3, &FONT_S, right, C_MUTED);
+    cv_text(rx - text_w(&FONT_S, right), 3, &FONT_S, right, C_MUTED);
+    if (sf_batt >= 0) sf_draw_batt();
     cv_blit(0, 0);
 }
 

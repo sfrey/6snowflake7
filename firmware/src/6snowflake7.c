@@ -317,7 +317,7 @@ static void sf_draw_top(void)
         if (sec > 5u) sec = 5u;
     }
     if (g_toast_ms) {                            /* a toast: the code stays if both fit */
-        if (text_w(&FONT_S, g_toast) + text_w(&FONT_S, right) + 12 > 228) right[0] = 0;
+        if (text_w(&FONT_S, g_toast) + text_w(&FONT_S, right) + 12 > 228 - (sf_batt >= 0 ? SF_BATT_W : 0)) right[0] = 0;
         sf_draw_bar(g_toast, right, C_AMBER);
         return;
     }
@@ -537,6 +537,32 @@ static void sf_app_step(void)
     uint32_t base = (uint32_t)(53 + 12 * (int32_t)g.oct);
     uint32_t sel = 0;
     int32_t e;
+
+#if !defined(DINGHY_WASM) && !defined(DINGHY_HOST)
+    {   /* 0) the battery, once a second: its divider (ADC ch3) slowly averaged, against the stock firmware's
+         * thresholds (0-3 bars, as other FM-1 firmwares use them; a level moves 4 past its threshold). There is
+         * no charging line, so a USB host counts as power. */
+        static uint32_t last_ms;
+        static int32_t avg;                      /* x 16 */
+        if (now - last_ms >= 1000u || !last_ms) {
+            static const int16_t AT[3] = {531, 561, 591};
+            int32_t a = fm1_adc_read(FM1_ADC_BATT), lvl, r;
+            int8_t was = sf_batt;
+            last_ms = now | 1u;
+            if (a > 0) avg = avg ? avg + (a * 16 - avg) / 32 : a * 16;
+            r = avg / 16;
+            if (usb.config && !usb.suspended) lvl = 4;
+            else if (!avg) lvl = -1;
+            else {
+                lvl = sf_batt >= 0 && sf_batt <= 3 ? sf_batt : (r >= AT[2] ? 3 : r >= AT[1] ? 2 : r >= AT[0] ? 1 : 0);
+                while (lvl < 3 && r >= AT[lvl] + 4) lvl++;
+                while (lvl > 0 && r < AT[lvl - 1] - 4) lvl--;
+            }
+            sf_batt = (int8_t)lvl;
+            if (sf_batt != was) g_dirty |= D_BAR;
+        }
+    }
+#endif
 
     /* 1) the keys: notes, or with SEL held the six moves and the key */
     keys = fm1_in.notes;

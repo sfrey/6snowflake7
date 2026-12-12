@@ -10,6 +10,7 @@ Beta, untested on devices.
 | Form / lead voice / preset | SELECT / ALGORITHM / PRESETS encoders |
 | Keep a flake | REC (see them: SEQ ×4) |
 | Save | SAVE |
+| Battery | top bar, right: 3 bars; amber = nearly empty; blue = on USB power |
 | Lab note | tap SEL |
 
 | Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |

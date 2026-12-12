@@ -87,7 +87,9 @@ The three encoders: **SELECT** changes the form, **ALGORITHM** the lead habit, *
 
 ## Pages and knobs
 
-The four knobs under the screen change with the page. The page's name and the flake code are always in the top bar.
+The four knobs under the screen change with the page. The page's name and the flake code are always in the top bar,
+and so is the battery at its right end: three bars, amber when it is nearly empty, and blue and full while a computer
+powers the FM-1 over USB.
 
 | Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |
@@ -179,6 +181,7 @@ Still a beta, and still untested on devices.
   twinkle, a louder SEED arm, a softer and rarer cave drip, and wind that stops with the song.
 - **A start plays its flake** (GLOBAL → START, or "Play the flake on start" in the studio, turns that off), and the
   splash screen rests a moment longer so the version can be read.
+- **A battery indicator** at the right of the top bar (three bars, as the stock firmware reads the battery).
 - **Smoother bass:** a repeated note now carries on in the voice already playing it, instead of stacking copies that
   made a rough, buzzing pulse (heard in D93-N3V2's first arm); the SEED arm's bass is softer and held.
 - **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a gallery
