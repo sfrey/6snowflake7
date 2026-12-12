@@ -159,6 +159,29 @@ static int sf_code_parse(const char *s, sf_code_t *code)
     return 0;
 }
 
+/* one place of the code at a time (the FM-1's CODE page): its value, how many it has, and the code with it changed */
+static const uint8_t SF_CODE_PLACES[7] = {FM_COUNT * SF_NSCALES, 12, 32, 32, 32, 32, 32};
+static uint32_t sf_code_digit(sf_code_t code, uint32_t place)
+{
+    uint32_t seed = SF_CODE_SEED(code);
+    switch (place) {
+    case 0: return SF_CODE_FORM(code) * SF_NSCALES + SF_CODE_SCALE(code);
+    case 1: return SF_CODE_KEY(code);
+    case 2: return SF_CODE_TEMP(code);
+    case 3: return SF_CODE_HUMID(code);
+    case 4: return seed >> 10;
+    case 5: return (seed >> 5) & 31u;
+    default: return seed & 31u;
+    }
+}
+static sf_code_t sf_code_set_digit(sf_code_t code, uint32_t place, uint32_t v)
+{
+    uint32_t d[7], i;
+    for (i = 0; i < 7u; i++) d[i] = sf_code_digit(code, i);
+    d[place % 7u] = v % SF_CODE_PLACES[place % 7u];
+    return sf_code_make(d[0] / SF_NSCALES, d[0] % SF_NSCALES, d[1], d[2], d[3], d[4] << 10 | d[5] << 5 | d[6]);
+}
+
 /* ------------------------------------------------------------------------------------------------ Nakaya */
 
 /* Ukichiro Nakaya's diagram (1936): the crystal's habit from the temperature and the humidity.

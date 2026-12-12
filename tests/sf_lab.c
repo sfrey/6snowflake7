@@ -248,6 +248,16 @@ int main(int argc, char **argv)
                                 if (txt[0] != SF_B32[f * 4u + sc] || txt[1] != SF_B32[k] || txt[2] != SF_B32[t] || txt[4] != SF_B32[h]
                                     || SF_CODE_FORM(c) != f || SF_CODE_SCALE(c) != sc || SF_CODE_KEY(c) != k || SF_CODE_SEED(c) != s
                                     || sf_code_parse(txt, &c2) || c2 != c) { if (bad++ < 5) printf("bad: %llx %s\n", (unsigned long long)c, txt); }
+                                {   /* the CODE page: each place reads back and changes alone, through all its characters */
+                                    uint32_t pl = n % 7u, v, i;
+                                    for (v = 0; v < SF_CODE_PLACES[pl]; v++) {
+                                        c2 = sf_code_set_digit(c, pl, v);
+                                        if (sf_code_digit(c2, pl) != v) bad++;
+                                        for (i = 0; i < 7u; i++)
+                                            if (i != pl && sf_code_digit(c2, i) != sf_code_digit(c, i)) bad++;
+                                    }
+                                    if (sf_code_set_digit(c, pl, sf_code_digit(c, pl)) != c) bad++;
+                                }
                             }
         if (sf_code_parse("RAB-CDEF", &c2) == 0) { printf("bad: a 25th form-and-scale parsed\n"); bad++; }
         if (sf_code_parse("0CB-CDEF", &c2) == 0) { printf("bad: a 13th key parsed\n"); bad++; }

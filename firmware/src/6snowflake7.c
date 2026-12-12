@@ -29,10 +29,10 @@ static void app_idle(void);
 
 /* ------------------------------------------------------------------------------------------------ state */
 
-enum { PG_HOME, PG_HABIT, PG_W1, PG_W2, PG_VOICE, PG_ENV, PG_SHIM, PG_SONG, PG_MIX, PG_DRUMS, PG_GALLERY, PG_ARP, PG_GLOBAL, PG_COUNT };
+enum { PG_HOME, PG_HABIT, PG_W1, PG_W2, PG_VOICE, PG_ENV, PG_SHIM, PG_SONG, PG_MIX, PG_DRUMS, PG_GALLERY, PG_ARP, PG_GLOBAL, PG_CODE, PG_COUNT };
 static const char *const SF_PAGE_NAMES[PG_COUNT] = {
     "FLAKE", "HABIT PAD", "WEATHER I", "WEATHER II", "VOICE", "ENVELOPE", "SHIMMER", "SONG", "MIX", "DRUMS", "GALLERY", "FLURRY ARP",
-    "GLOBAL"};
+    "GLOBAL", "CODE"};
 
 #define SF_NGAL 8u
 typedef struct {
@@ -55,6 +55,8 @@ static sf_patch_t *const gp = &g.patch;
 static uint8_t g_page, g_dirty, g_touched = 255, g_save_pending, g_growing, g_grow_play, g_grow_draw;
 static sf_code_t g_grow_code;
 static uint32_t g_toast_ms, g_flash_dirty_ms, g_sel_tap_ms;
+static sf_code_t g_edit;                        /* the CODE page: the code being typed, and the place at the cursor */
+static uint8_t g_edit_place;
 /* the audio interrupt's load, in % of its time (the FM-1 only; shown by a second tap of SEL) */
 static volatile uint32_t sf_cpu_now, sf_cpu_peak, sf_cpu_over;
 static char g_toast[40];
@@ -101,6 +103,7 @@ static const sf_knob_t SF_KNOBS[PG_COUNT][4] = {
     {{"SLOT", K_SLOT, &g.gal_sel}, {"", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},
     {{"ARP", K_ONOFF, &g.arp_on}, {"RATE", K_RATE, &g.arp_rate}, {"SHAPE", K_SHAPE, &g.arp_shape}, {"OCTS", K_OCTS, &g.arp_oct}},
     {{"MIDI", K_MIDI, &g.midi_ch}, {"EVOLVE", K_ONOFF, &g.evolve}, {"MOTION", K_ONOFF, &g.motion}, {"START", K_START, &g.start_quiet}},
+    {{"PLACE", K_NONE, 0}, {"CHAR", K_NONE, 0}, {"", K_NONE, 0}, {"", K_NONE, 0}},   /* CODE: drawn by sf_draw_bottom */
 };
 
 static uint32_t sf_kind_max(uint32_t kind)
@@ -252,10 +255,83 @@ static void sf_save_flash(void)
 
 /* ------------------------------------------------------------------------------------------------ drawing */
 
+/* the CODE page: what the place at the cursor means, in words (also for the screen reader) */
+static void sf_code_place_text(sf_code_t c, uint32_t place, char *s, uint32_t cap)
+{
+    char n[8];
+    s[0] = 0;
+    switch (place) {
+    case 0:
+        sf_cat(s, SF_FORMS[SF_CODE_FORM(c)].name, cap); sf_cat(s, " ", cap); sf_cat(s, SF_SCALE_NAMES[SF_CODE_SCALE(c)], cap);
+        break;
+    case 1: sf_cat(s, "KEY ", cap); sf_cat(s, SF_NOTE_NAMES[SF_CODE_KEY(c)], cap); break;
+    case 2:
+        sf_cat(s, "-", cap); sf_utoa(n, SF_CODE_TEMP(c) * 30u / 31u); sf_cat(s, n, cap); sf_cat(s, "C ", cap);
+        sf_cat(s, SF_NAKAYA_NAMES[sf_nakaya(SF_CODE_TEMP(c), SF_CODE_HUMID(c))], cap);
+        break;
+    case 3:
+        sf_cat(s, "HUMID ", cap); sf_utoa(n, SF_CODE_HUMID(c) * 100u / 31u); sf_cat(s, n, cap); sf_cat(s, "% ", cap);
+        sf_cat(s, SF_NAKAYA_NAMES[sf_nakaya(SF_CODE_TEMP(c), SF_CODE_HUMID(c))], cap);
+        break;
+    default: sf_cat(s, "SEED ", cap); sf_utoa(n, SF_CODE_SEED(c)); sf_cat(s, n, cap); break;
+    }
+}
+static const char *const SF_PLACE_NAMES[7] = {"FORM, SCALE", "KEY", "TEMPERATURE", "HUMIDITY", "SEED", "SEED", "SEED"};
+static void sf_draw_code_page(void)
+{
+    char t[12], m[40];
+    uint32_t i, k;
+    int32_t x0, w = 0, xs[8];
+    sf_code_text(g_edit, t);
+    for (k = 0; k < 8u; k++) { char ch[2] = {t[k], 0}; xs[k] = w; w += text_w(&FONT_L, ch) + 2; }
+    x0 = 120 - w / 2;
+    sf_code_place_text(g_edit, g_edit_place, m, sizeof m);
+    for (i = 0; i < 3u; i++) {
+        uint32_t y0 = SF_FY0 + i * 60u, cur = g_edit_place < 3u ? g_edit_place : g_edit_place + 1u;
+        int32_t oy = -(int32_t)(i * 60u);
+        cv_begin(240, i == 2u ? 58u : 60u, C_BG);
+        cv_text(120 - text_w(&FONT_S, "TYPE A FLAKE CODE") / 2, 10 + oy, &FONT_S, "TYPE A FLAKE CODE", C_MUTED);
+        for (k = 0; k < 8u; k++) {
+            char ch[2] = {t[k], 0};
+            cv_text(x0 + xs[k], 40 + oy, &FONT_L, ch, k == cur ? C_AMBER : k == 3u ? C_SLATE : C_ICE);
+        }
+        {
+            char ch[2] = {t[cur], 0};
+            cv_rect(x0 + xs[cur], 76 + oy, text_w(&FONT_L, ch), 3, C_AMBER);
+        }
+        cv_text(120 - text_w(&FONT_S, SF_PLACE_NAMES[g_edit_place]) / 2, 96 + oy, &FONT_S, SF_PLACE_NAMES[g_edit_place], C_CYAN);
+        cv_text(120 - text_w(&FONT_S, m) / 2, 118 + oy, &FONT_S, m, C_ICE);
+        cv_text(120 - text_w(&FONT_S, "PLAY GROWS IT") / 2, 152 + oy, &FONT_S, "PLAY GROWS IT", C_SLATE);
+        cv_blit(0, y0);
+    }
+}
+/* the CODE page: move the cursor (d places), or change the character there (d steps) */
+static void sf_code_edit(int32_t move, int32_t step)
+{
+    char m[40];
+    if (move) g_edit_place = (uint8_t)((uint32_t)((int32_t)g_edit_place + move + 7 * 8) % 7u);
+    if (step) {
+        uint32_t n = SF_CODE_PLACES[g_edit_place];
+        uint32_t v = (uint32_t)((int32_t)sf_code_digit(g_edit, g_edit_place) + step + (int32_t)n * 8) % n;
+        g_edit = sf_code_set_digit(g_edit, g_edit_place, v);
+    }
+    g_dirty |= D_MAIN | D_KNOBS;
+#ifdef FM1_LIVE_SUPPORT
+    sf_code_place_text(g_edit, g_edit_place, m, sizeof m);
+    fm1_live_sr_say(1u, m);
+#else
+    (void)m;
+#endif
+}
+
 static void sf_draw_main(void)
 {
     if (g_page == PG_HABIT) {
         sf_draw_habit(sf_t32(), sf_h32());
+        return;
+    }
+    if (g_page == PG_CODE) {
+        sf_draw_code_page();
         return;
     }
     if (g_page == PG_GALLERY) {
@@ -357,6 +433,13 @@ static void sf_draw_bottom(void)
         lbl[k] = kn->lbl;
         val[k][0] = 0;
         if (kn->p) sf_knob_text(kn->kind, *kn->p, val[k]);
+    }
+    if (g_page == PG_CODE) {
+        char t[12];
+        sf_utoa(val[0], g_edit_place + 1u); sf_cat(val[0], "/7", 12);
+        sf_code_text(g_edit, t);
+        val[1][0] = t[g_edit_place < 3u ? g_edit_place : g_edit_place + 1u]; val[1][1] = 0;
+        lbl[2] = "PLAY"; sf_cat(val[2], "GROW", 12);
     }
     if (g_page == PG_GALLERY) {
         lbl[1] = "PLAY"; sf_cat(val[1], "GROW", 12);
@@ -594,6 +677,11 @@ static void sf_app_step(void)
                     sf_toast("KEY CHANGED");
                 }
                 g_held[k] = 0;
+            } else if (g_page == PG_CODE) {   /* the CODE page: a key types the key place */
+                g_edit = sf_code_set_digit(g_edit, 1u, (base + k) % 12u);
+                g_edit_place = 1;
+                sf_code_edit(0, 0);
+                g_held[k] = 0;
             } else {
                 g_held[k] = (uint8_t)(base + k);
                 sf_live_note(1, g_held[k], vel);
@@ -662,11 +750,17 @@ static void sf_app_step(void)
         if (b & (1u << BTN_EDIT)) pg = PG_VOICE;
         if (b & (1u << BTN_ENV)) pg = PG_ENV;
         if (b & (1u << BTN_LFO)) pg = PG_SHIM;
-        if (b & (1u << BTN_SEQ)) pg = g_page == PG_SONG ? PG_MIX : g_page == PG_MIX ? PG_DRUMS : g_page == PG_DRUMS ? PG_GALLERY : PG_SONG;
+        if (b & (1u << BTN_SEQ)) pg = g_page == PG_SONG ? PG_MIX : g_page == PG_MIX ? PG_DRUMS : g_page == PG_DRUMS ? PG_GALLERY : g_page == PG_GALLERY ? PG_CODE : PG_SONG;
         if (b & (1u << BTN_ARP)) pg = PG_ARP;
         if (b & (1u << BTN_GLO)) pg = PG_GLOBAL;
         if (pg != g_page) {
-            uint32_t was_main = g_page == PG_HABIT || g_page == PG_GALLERY, is_main = pg == PG_HABIT || pg == PG_GALLERY;
+            uint32_t was_main = g_page == PG_HABIT || g_page == PG_GALLERY || g_page == PG_CODE;
+            uint32_t is_main = pg == PG_HABIT || pg == PG_GALLERY || pg == PG_CODE;
+            if (pg == PG_CODE) {                 /* it starts from the flake you have: change only what differs */
+                g_edit = g_growing ? g_grow_code : g.code;
+                if (!g_edit) g_edit = sf_code_make(0, 0, 0, 16, 16, 0);
+                g_edit_place = 0;
+            }
             g_page = (uint8_t)pg;
             g_touched = 255;
             g_dirty |= D_BAR | D_KNOBS | ((was_main || is_main) ? D_MAIN : 0u);
@@ -676,7 +770,15 @@ static void sf_app_step(void)
         }
     }
     if (b & (1u << BTN_PLAY)) {
-        if (g_page == PG_GALLERY && g.gallery[g.gal_sel]) {
+        if (g_page == PG_CODE) {
+            char s[32] = "GROWING ", t[12];
+            sf_grow_code(g_edit, 1);
+            sf_code_text(g_edit, t);
+            sf_cat(s, t, sizeof s);
+            g_page = PG_HOME;                    /* to watch it grow */
+            g_touched = 255;
+            sf_toast(s);
+        } else if (g_page == PG_GALLERY && g.gallery[g.gal_sel]) {
             sf_grow_code(g.gallery[g.gal_sel], 1);
             sf_toast("GROWING FROM THE GALLERY");
         } else if (sf_seq_playing) {
@@ -722,7 +824,9 @@ static void sf_app_step(void)
 #ifdef FM1_LIVE_SUPPORT
                 + fm1_live_take_enc(0u)
 #endif
-         ) != 0) {
+         ) != 0 && g_page == PG_CODE) {
+        sf_code_edit(e, 0);
+    } else if (e != 0) {
         g.form = (uint8_t)((uint32_t)((int32_t)g.form + e + FM_COUNT * 4) % FM_COUNT);
         if (!g_growing)
             sf_recompose(SF_CODE_WITH(g.code, g.form, SF_CODE_KEY(g.code), SF_CODE_SEED(g.code)), sf_seq_playing);
@@ -732,7 +836,9 @@ static void sf_app_step(void)
 #ifdef FM1_LIVE_SUPPORT
                 + fm1_live_take_enc(1u)
 #endif
-         ) != 0) {
+         ) != 0 && g_page == PG_CODE) {
+        sf_code_edit(0, e);
+    } else if (e != 0) {
         gp->hb_lead = (uint8_t)((uint32_t)((int32_t)gp->hb_lead + e + HB_COUNT * 4) % HB_COUNT);
         sf_toast(SF_HABITS[gp->hb_lead].name);
         g_dirty |= D_KNOBS;
@@ -742,8 +848,10 @@ static void sf_app_step(void)
 #ifdef FM1_LIVE_SUPPORT
                     + fm1_live_take_enc((uint8_t)(2u + k))
 #endif
-             ) != 0)
-            sf_turn_knob(k, e);
+             ) != 0) {
+            if (g_page == PG_CODE) { if (k < 2u) sf_code_edit(k == 0u ? e : 0, k == 1u ? e : 0); }
+            else sf_turn_knob(k, e);
+        }
 
     sf_midi_in();
     sf_apply_params();
@@ -778,13 +886,13 @@ static void sf_app_step(void)
 
     /* 5) the screen: only what changed */
     if (g_toast_ms && now - g_toast_ms > 1600u) { g_toast_ms = 0; g_dirty |= D_BAR; }
-    if (sf_seq_playing && !g_growing && g_page != PG_HABIT && g_page != PG_GALLERY) {
+    if (sf_seq_playing && !g_growing && g_page != PG_HABIT && g_page != PG_GALLERY && g_page != PG_CODE) {
         const sf_score_t *sc = &sf_scores[sf_seq_cur];
         uint32_t st = sf_seq_step, spsec = (uint32_t)sc->bars * 16u, sec = st / spsec;
         int32_t rad = g.motion ? (int32_t)(((st % spsec) * (sf_flake.maxd + 1u)) / spsec) : SF_GR;
         if ((int32_t)sec != g_drawn_arm) g_dirty |= D_MAIN | D_BAR;
         else if (rad != g_drawn_rad) g_dirty |= D_MAIN;
-    } else if (g_drawn_arm >= 0 && !sf_seq_playing && !g_growing && g_page != PG_HABIT && g_page != PG_GALLERY) {
+    } else if (g_drawn_arm >= 0 && !sf_seq_playing && !g_growing && g_page != PG_HABIT && g_page != PG_GALLERY && g_page != PG_CODE) {
         g_dirty |= D_MAIN | D_BAR;
     }
     g_idle_ok = 1;
@@ -817,7 +925,7 @@ static void sf_app_step(void)
         fm1_led_key(BTN_EDIT, g_page == PG_VOICE);
         fm1_led_key(BTN_ENV, g_page == PG_ENV);
         fm1_led_key(BTN_LFO, g_page == PG_SHIM);
-        fm1_led_key(BTN_SEQ, g_page == PG_SONG || g_page == PG_MIX || g_page == PG_DRUMS || g_page == PG_GALLERY);
+        fm1_led_key(BTN_SEQ, g_page == PG_SONG || g_page == PG_MIX || g_page == PG_DRUMS || g_page == PG_GALLERY || g_page == PG_CODE);
         fm1_led_key(BTN_ARP, g_page == PG_ARP || g.arp_on);
         fm1_led_key(BTN_GLO, g_page == PG_GLOBAL);
         fm1_led_key(BTN_REC, g_page == PG_GALLERY);

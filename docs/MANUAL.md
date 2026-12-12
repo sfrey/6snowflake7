@@ -64,7 +64,7 @@ TEMP also makes the voices glassier (colder stretches the overtones); HUMID brig
 | EDIT | VOICE: the habit of the lead, pad, sparkle and bass |
 | ENV | ENVELOPE: attack, decay, sustain, release |
 | LFO | SHIMMER: vibrato, its rate, spin (stereo motion), twinkle |
-| SEQ | SONG (form, scale, key, tempo), MIX (lead, pad, bass, choir), DRUMS (kit, drum level), GALLERY, in turn |
+| SEQ | SONG (form, scale, key, tempo), MIX (lead, pad, bass, choir), DRUMS (kit, drum level), GALLERY, CODE, in turn |
 | ARP | FLURRY ARP: on/off, rate, shape (up, down, Koch), octaves |
 | GLO | GLOBAL: MIDI channel, evolve, moving pictures, START (play the flake when the FM-1 starts, or stay quiet) |
 | REC | keep the current flake in the gallery |
@@ -103,6 +103,7 @@ powers the FM-1 over USB.
 | MIX (SEQ ×2) | LEAD | PAD | BASS | CHOIR |
 | DRUMS (SEQ ×3) | KIT | DRUMS | | |
 | GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | |
+| CODE (SEQ ×5) | PLACE | CHAR | PLAY grows | |
 | FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
 | GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
 
@@ -138,6 +139,18 @@ shows too, such as `3/6`). The same code always grows the same flake and the sam
 
 So `58G-3ABC` is Glacial in G♯ Lydian, and `68G-3ABC` is the same flake in G♯ Dorian. Codes use 0–9 and A–Z without I, L, O and U. If you type I or L it is read as 1, and
 O as 0. The preset and lead voice are not in the code, so a shared code plays with whatever sound is chosen.
+
+### Typing a code on the FM-1
+
+Press **SEQ** until the **CODE** page (one past GALLERY). It starts from the flake you have, so you only change the
+places that differ. The place at the cursor is amber, and the line under the code says what it means (such as
+GLACIAL LYDIAN, KEY G#, or -14C STAR).
+
+- **Knob 1** or the **SELECT** encoder moves the cursor along the seven places.
+- **Knob 2** or the **ALGORITHM** encoder steps through the characters that place allows, so every code you can
+  type is a real one.
+- A **key** (C to B) sets the key place directly.
+- **PLAY** grows the code and plays it (the screen goes to the flake). Any other page button leaves without growing.
 
 ## MIDI
 
@@ -181,6 +194,8 @@ Still a beta, and still untested on devices.
   twinkle, a louder SEED arm, a softer and rarer cave drip, and wind that stops with the song.
 - **A start plays its flake** (GLOBAL → START, or "Play the flake on start" in the studio, turns that off), and the
   splash screen rests a moment longer so the version can be read.
+- **Type a code on the FM-1:** the CODE page (SEQ, one past GALLERY): knob 1 or SELECT moves along the code, knob 2
+  or ALGORITHM changes the character, a key sets the key, PLAY grows it.
 - **A battery indicator** at the right of the top bar (three bars, as the stock firmware reads the battery).
 - **Steadier sound on the FM-1:** voices that have died away are freed sooner, and if the sound ever needs more than
   three quarters of the FM-1's time, fewer voices play at once until it has room again (a late block is a dropout,

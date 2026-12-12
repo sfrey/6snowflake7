@@ -9,6 +9,7 @@ Beta, untested on devices.
 | Weather | HOME, HOME (Habit Pad): knob 1 TEMP, knob 2 HUMID |
 | Form / lead voice / preset | SELECT / ALGORITHM / PRESETS encoders |
 | Keep a flake | REC (see them: SEQ ×4) |
+| Type a code | SEQ ×5 (CODE): knob 1 / SELECT = place, knob 2 / ALGORITHM = character, C–B = key, PLAY grows |
 | Save | SAVE |
 | Battery | top bar, right: 3 bars; amber = nearly empty; blue = on USB power |
 | Lab note | tap SEL (twice: the sound's CPU load) |
@@ -25,6 +26,7 @@ Beta, untested on devices.
 | MIX (SEQ ×2) | LEAD | PAD | BASS | CHOIR |
 | DRUMS (SEQ ×3) | KIT | DRUMS | | |
 | GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | |
+| CODE (SEQ ×5) | PLACE | CHAR | PLAY grows | |
 | FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
 | GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
 
