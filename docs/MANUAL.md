@@ -168,9 +168,29 @@ Open it at [sfrey.github.io/6snowflake7](https://sfrey.github.io/6snowflake7/). 
 form and scale are buttons beside the Habit Pad, and the Sound sliders are grouped and named like the FM-1's pages
 (the output volume is the FLAKE page's VOLUME). It adds a large flake view, a
 draggable Habit Pad (arrow keys move it, Shift for big steps), the moves as buttons, the gallery with pictures,
-share links (`#flake-CODE`), a WAV recorder, and a spoken caption of what is playing. Your computer keys play while
+share links (`#flake-CODE`), a recorder, and a spoken caption of what is playing. Your computer keys play while
 the on-screen keyboard has focus: A to K are the white keys, W E T Y U the black ones, Z and X change the octave.
 Settings and the gallery are kept in your browser.
+
+**Recording in the studio.** The red-dot button beside Play and Grow records everything the studio plays: the flake,
+your keys, or both (start it with the flake stopped to record only your playing). Pick **MP3** (smaller, the
+default) or **WAV** (full quality) beside it, press it to start, and press **Stop and save** to download the file,
+named with the flake code. MP3 takes a moment to make after you stop. In the Claude preview of the studio only MP3 is
+offered.
+
+## Recording your FM-1
+
+The FM-1 is also a USB audio input (untested on devices in this beta). Connect it to a computer with a USB data
+cable and it appears as an input named **6snowflake7 FM-1** (44.1 or 48 kHz, stereo). Then record it like a
+microphone:
+
+- **Any computer:** in [Audacity](https://www.audacityteam.org/) choose 6snowflake7 FM-1 as the recording device,
+  press Record, play, then File → Export → MP3 (or WAV).
+- **Mac:** QuickTime Player → File → New Audio Recording, pick 6snowflake7 FM-1 from the menu beside the record
+  button; GarageBand works too.
+- **Windows:** the Sound Recorder app, or Audacity.
+
+The recording is the FM-1's main output after the master volume, so set VOLUME (FLAKE page) where it sounds right.
 
 ## Accessibility
 
@@ -186,6 +206,9 @@ the FM-1 or the browser, and include the flake code.
 ## What's new in beta 0.2
 
 Still a beta, and still untested on devices.
+
+- **Record in the studio, as MP3 or WAV,** with the red-dot button beside Play and Grow. Recording the FM-1 itself
+  over USB is explained under [Recording your FM-1](#recording-your-fm-1).
 
 - **Every new flake is a full surprise.** Holding OCT+ (or each start of the FM-1 or the studio) rolls the form,
   scale, key, weather and seed, and also the preset and the lead voice. A key set with SEL + C4..B4 is kept.

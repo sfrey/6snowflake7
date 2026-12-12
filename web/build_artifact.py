@@ -55,6 +55,8 @@ def main():
     </details>
   </section>
 </main>""")
+    lame = (WEB / "vendor" / "lame.min.js").read_text(encoding="utf-8")
+    h = h.replace('<script src="vendor/lame.min.js"></script>', f"<script>\n{lame}\n</script>")
     h = h.replace('<script src="app.js"></script>',
                   f"<script>window.SNOW67_ARTIFACT=1;window.SNOW67_WASM_B64=\"{wasm}\";</script>\n<script>\n{js}\n</script>")
     h = h.replace("'icons/icon.svg'", f"'{icon}'")

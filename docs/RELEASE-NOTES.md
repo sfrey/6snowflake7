@@ -14,6 +14,8 @@ Draft for testing: not published. **Beta, untested on devices**; back up your FM
 - **A battery indicator** at the right of the top bar: three bars (the stock firmware's thresholds), amber when nearly empty, blue and full on USB power.
 - **Steadier sound on the FM-1:** voices that have died away are freed sooner, and when the sound needs over three quarters of the FM-1's time, fewer voices play until there is room (a late block is a dropout; a dropout every block is a buzz). Tap SEL twice to see the load (CPU now, peak, voices allowed, X = late blocks).
 - **Smoother bass:** a repeated note carries on in the voice already playing it instead of stacking copies (a rough, buzzing pulse in D93-N3V2's first arm); the SEED arm's bass is softer and held.
+- **Record in the studio, as MP3 (default) or WAV,** with the red-dot button beside Play and Grow.
+- **The FM-1's USB audio input is named 6snowflake7 FM-1** (it said GAZE-1); record it in Audacity, QuickTime or GarageBand (see the manual's "Recording your FM-1").
 - **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a wider gallery, and presses that never select text or get lost on touch screens.
 
 Identity `FM-1_94N`. Settings saved by 0.1 are reset (new store version); settings saved by earlier 0.2 builds are kept.

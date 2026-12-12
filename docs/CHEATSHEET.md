@@ -14,6 +14,8 @@ Beta, untested on devices.
 | Save | SAVE |
 | Battery | top bar, right: 3 bars; amber = nearly empty; blue = on USB power |
 | Lab note | tap SEL (twice: the sound's CPU load) |
+| Record the FM-1 | USB cable to a computer; record the input "6snowflake7 FM-1" (Audacity, QuickTime) |
+| Record in the studio | red-dot button beside Play and Grow; MP3 or WAV |
 
 | Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |

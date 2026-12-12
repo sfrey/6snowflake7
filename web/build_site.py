@@ -222,6 +222,7 @@ def main():
     for fn in ("index.html", "style.css", "app.js", "6snowflake7.wasm", "manifest.webmanifest", "sw.js"):
         shutil.copy2(WEB / fn, SITE / fn)
     shutil.copytree(WEB / "icons", SITE / "icons")
+    shutil.copytree(WEB / "vendor", SITE / "vendor")
     if (WEB / "words").is_dir():
         shutil.copytree(WEB / "words", SITE / "words")
 

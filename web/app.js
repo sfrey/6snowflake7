@@ -577,20 +577,65 @@ registerProcessor('snow67-out', SnowOut);`;
     $('evolve').addEventListener('change', (e) => knobSet(PG.GLOBAL, 1, e.target.checked ? 1 : 0));
     $('motion').addEventListener('change', (e) => knobSet(PG.GLOBAL, 2, e.target.checked ? 1 : 0));
     $('autoplay').addEventListener('change', (e) => knobSet(PG.GLOBAL, 3, e.target.checked ? 0 : 1));   // START: PLAY or QUIET
-    $('btn-rec').addEventListener('click', async (e) => {
-      const b = e.currentTarget;
-      if (!rec) { await ensureAudio(); rec = []; b.textContent = 'Stop and save the WAV'; b.setAttribute('aria-pressed', 'true'); return; }
-      const parts = rec; rec = null; b.textContent = 'Record a WAV'; b.setAttribute('aria-pressed', 'false');
+    /* recording: everything the studio plays (the flake, your keys, or both), saved as MP3 (default) or WAV */
+    const recFmt = () => $('recfmt').value;
+    const recLabel = () => `Record ${recFmt() === 'wav' ? 'a WAV' : 'an MP3'}`;
+    $('recfmt').addEventListener('change', () => { if (!rec) $('btn-rec').querySelector('.lbl').textContent = recLabel(); });
+    function wavFile(parts) {
       const n = parts.reduce((a, p) => a + p.length, 0), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
       const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
       w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
       v.setUint16(22, 2, true); v.setUint32(24, SR, true); v.setUint32(28, SR * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true);
       w(36, 'data'); v.setUint32(40, n * 2, true);
       let o = 44; for (const p of parts) for (let i = 0; i < p.length; i++, o += 2) v.setInt16(o, Math.round(p[i] * vol), true);
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+    async function mp3File(parts, progress) {   // in slices, so the sound keeps playing while it encodes
+      const enc = new window.lamejs.Mp3Encoder(2, SR, 192), out = [], F = 1152;
+      const n = parts.reduce((a, p) => a + p.length, 0) / 2, L = new Int16Array(n), R = new Int16Array(n);
+      let j = 0; for (const p of parts) for (let i = 0; i < p.length; i += 2, j++) { L[j] = Math.round(p[i] * vol); R[j] = Math.round(p[i + 1] * vol); }
+      for (let i = 0; i < n; i += F) {
+        const b = enc.encodeBuffer(L.subarray(i, i + F), R.subarray(i, i + F)); if (b.length) out.push(b);
+        if ((i / F) % 20 === 19) { progress(i / n); await new Promise((r) => setTimeout(r, 0)); }
+      }
+      out.push(enc.flush());
+      return new Blob(out, { type: 'audio/mpeg' });
+    }
+    async function saveFile(blob, name) {
+      if (window.SNOW67_ARTIFACT) {        // the Claude viewer saves through its own downloads (MP3 only)
+        const dl = window.claude && await window.claude.use('downloads');
+        if (!dl) throw new Error('saving is not available here');
+        await dl.save({ filename: name, data: blob });
+        return;
+      }
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-      a.download = `6snowflake7-${codeText(curCode())}.wav`; a.click();
-      $('caption').textContent = `Saved ${a.download}`;
+      a.href = URL.createObjectURL(blob); a.download = name; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    }
+    $('btn-rec').addEventListener('click', async (e) => {
+      const b = e.currentTarget, lbl = b.querySelector('.lbl');
+      if (b.dataset.busy) return;
+      if (!rec) {
+        await ensureAudio(); rec = [];
+        lbl.textContent = 'Stop and save'; b.setAttribute('aria-pressed', 'true'); b.classList.add('recording'); $('recfmt').disabled = true;
+        announce('Recording.');
+        return;
+      }
+      const parts = rec, fmt = recFmt(), name = `6snowflake7-${codeText(curCode())}.${fmt}`;
+      rec = null; b.setAttribute('aria-pressed', 'false'); b.classList.remove('recording');
+      try {
+        let blob;
+        if (fmt === 'wav') blob = wavFile(parts);
+        else { b.dataset.busy = '1'; blob = await mp3File(parts, (f) => { lbl.textContent = `Making the MP3 ${Math.round(f * 100)}%`; }); }
+        lbl.textContent = recLabel();
+        await saveFile(blob, name);
+        $('caption').textContent = `Saved ${name}`; announce(`Saved ${name}`);
+      } catch (err) {
+        const why = err && err.code === 'declined' ? 'not saved' : `could not be saved (${(err && (err.message || err.code)) || 'unknown'})`;
+        $('caption').textContent = `The recording ${why}.`; announce(`The recording ${why}.`);
+      } finally {
+        delete b.dataset.busy; lbl.textContent = recLabel(); $('recfmt').disabled = false;
+      }
     });
     addEventListener('hashchange', () => { if (loadFromHash()) caption(true); });
     addEventListener('pagehide', storeSave);
@@ -635,8 +680,10 @@ registerProcessor('snow67-out', SnowOut);`;
     buildGeo(); padBackground(); drawPad();
     buildPedals(); buildDeep(); buildFm(); wire(); drawGallery(); facts(); syncSliders(); caption(true);
     requestAnimationFrame(frame);
-    if (window.SNOW67_ARTIFACT) $('btn-rec').hidden = true;
-    else if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+    if (window.SNOW67_ARTIFACT) {   // here only MP3 can be saved, and only where the viewer allows it
+      $('recfmt').value = 'mp3'; $('recfmt').hidden = true; $('btn-rec').hidden = true;
+      if (window.claude && window.claude.use) window.claude.use('downloads').then((d) => { if (d) $('btn-rec').hidden = false; }).catch(() => {});
+    } else if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   boot().catch((e) => { $('caption').textContent = `The studio could not start: ${e.message}`; console.error(e); });
 })();
