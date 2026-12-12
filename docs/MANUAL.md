@@ -102,12 +102,17 @@ powers the FM-1 over USB.
 | SONG (SEQ) | FORM | SCALE | KEY | BPM |
 | MIX (SEQ ×2) | LEAD | PAD | BASS | CHOIR |
 | DRUMS (SEQ ×3) | KIT | DRUMS | | |
-| GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | |
+| GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | EMPTY |
 | CODE (SEQ ×5) | PLACE | CHAR | PLAY grows | |
 | FLURRY ARP (ARP) | ARP | RATE | SHAPE | OCTS |
 | GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
 
 FORM, SCALE and KEY regrow the song from the same seed, so you hear the same flake in another form, scale or key.
+On GALLERY, knob 1 picks the slot, PLAY grows its flake and REC keeps the current flake there. To empty the slot,
+turn knob 4 (EMPTY) four clicks clockwise: the count shows under EMPTY, and the fourth click empties it. Stopping for
+two seconds or turning back cancels, so a bump does nothing. SAVE keeps the change. In the studio, each kept flake
+has an Empty button, with Undo for a few seconds after.
+
 VOLUME is the master volume (it is saved with SAVE). START on GLOBAL is PLAY (a start plays its flake) or QUIET.
 
 ## Voices (habits)
@@ -196,6 +201,8 @@ Still a beta, and still untested on devices.
   splash screen rests a moment longer so the version can be read.
 - **Type a code on the FM-1:** the CODE page (SEQ, one past GALLERY): knob 1 or SELECT moves along the code, knob 2
   or ALGORITHM changes the character, a key sets the key, PLAY grows it.
+- **Empty a gallery slot:** on GALLERY turn knob 4 (EMPTY) four clicks clockwise; in the studio, the Empty button
+  (with Undo).
 - **A battery indicator** at the right of the top bar (three bars, as the stock firmware reads the battery).
 - **Steadier sound on the FM-1:** voices that have died away are freed sooner, and if the sound ever needs more than
   three quarters of the FM-1's time, fewer voices play at once until it has room again (a late block is a dropout,

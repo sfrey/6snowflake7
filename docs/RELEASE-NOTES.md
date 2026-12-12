@@ -10,6 +10,7 @@ Draft for testing: not published. **Beta, untested on devices**; back up your FM
 - **Cleaner sound:** Glacial's crackle (three clicks) and Aurora's wobble fixed, calmer vibrato and twinkle, a louder SEED arm, a softer cave drip, and wind that stops with the song.
 - **A start plays its flake;** GLOBAL → START set to QUIET (or the studio's "Play the flake on start") turns that off. The splash screen rests a moment longer so the version can be read.
 - **Type a code on the FM-1:** the CODE page (SEQ, one past GALLERY) starts from the current code; knob 1 or SELECT moves the cursor, knob 2 or ALGORITHM changes the character (only real codes), a key (C to B) sets the key, PLAY grows it.
+- **Empty a gallery slot:** on GALLERY, turn knob 4 (EMPTY) four clicks clockwise (a pause or turning back cancels); in the studio, an Empty button with Undo.
 - **A battery indicator** at the right of the top bar: three bars (the stock firmware's thresholds), amber when nearly empty, blue and full on USB power.
 - **Steadier sound on the FM-1:** voices that have died away are freed sooner, and when the sound needs over three quarters of the FM-1's time, fewer voices play until there is room (a late block is a dropout; a dropout every block is a buzz). Tap SEL twice to see the load (CPU now, peak, voices allowed, X = late blocks).
 - **Smoother bass:** a repeated note carries on in the voice already playing it instead of stacking copies (a rough, buzzing pulse in D93-N3V2's first arm); the SEED arm's bass is softer and held.

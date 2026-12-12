@@ -441,22 +441,43 @@ registerProcessor('snow67-out', SnowOut);`;
     thumbs[code] = c.toDataURL('image/png');
     try { localStorage.setItem(THUMB_KEY, JSON.stringify(thumbs)); } catch (e) { /* full */ }
   }
+  function announce(t) { const r = $('sr'); r.textContent = ''; setTimeout(() => { r.textContent = t; }, 50); }
+  let galUndo = null, lastGal = '';                              // { slot, code, timer }: the flake just emptied, for a few seconds
   function drawGallery() {
     gal.textContent = '';
     for (let i = 0; i < get(26); i++) {
       const code = ex.wasm_code(1 + i), li = document.createElement('li');
       const ct = code ? codeText(code) : '';
-      li.innerHTML = code
+      const undo = !code && galUndo && galUndo.slot === i;
+      li.innerHTML = undo
+        ? `<span class="small">Flake ${i + 1} (${codeText(galUndo.code)}) emptied</span><div class="btns"><button type="button" data-a="undo" aria-label="Undo: put ${codeText(galUndo.code)} back in slot ${i + 1}">Undo</button>` +
+          `<button type="button" data-a="keep" aria-label="Keep the current flake in slot ${i + 1}">Keep here</button></div>`
+        : code
         ? `<img alt="" src="${thumbs[code] || 'icons/icon.svg'}" width="120" height="120" style="width:100%;height:auto;border-radius:50%"><span class="code">${ct}</span>` +
           `<span class="small">${text(1, (code % 4294967296) >>> 29)}</span><div class="btns"><button type="button" data-a="grow" aria-label="Grow flake ${i + 1}, ${ct}">Grow</button>` +
-          `<button type="button" data-a="keep" aria-label="Replace flake ${i + 1} with the current flake">Keep here</button></div>`
+          `<button type="button" data-a="keep" aria-label="Replace flake ${i + 1} with the current flake">Keep here</button>` +
+          `<button type="button" data-a="empty" aria-label="Empty slot ${i + 1} (${ct})">Empty</button></div>`
         : `<span class="small">Slot ${i + 1} is empty</span><div class="btns"><button type="button" data-a="keep" aria-label="Keep the current flake in slot ${i + 1}">Keep here</button></div>`;
       li.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+        const focusAfter = (a) => { const n = gal.children[i] && gal.children[i].querySelector(`button[data-a="${a}"]`); if (n) n.focus(); };
         if (b.dataset.a === 'grow') { ensureAudio(); ex.wasm_load_code(code, 1); }
-        else { thumbFor(curCode()); ex.wasm_gallery_keep(i); drawGallery(); storeSave(); }
+        else if (b.dataset.a === 'empty') {
+          if (galUndo) clearTimeout(galUndo.timer);
+          galUndo = { slot: i, code, timer: setTimeout(() => { galUndo = null; drawGallery(); }, 8000) };
+          ex.wasm_gallery_set(i, 0); drawGallery(); storeSave(); focusAfter('undo');
+          announce(`Flake ${i + 1} emptied. Undo is there for a few seconds.`);
+        } else if (b.dataset.a === 'undo') {
+          clearTimeout(galUndo.timer);
+          ex.wasm_gallery_set(i, galUndo.code); galUndo = null; drawGallery(); storeSave(); focusAfter('grow');
+          announce(`Flake ${i + 1} is back.`);
+        } else {
+          if (galUndo && galUndo.slot === i) { clearTimeout(galUndo.timer); galUndo = null; }
+          thumbFor(curCode()); ex.wasm_gallery_keep(i); drawGallery(); storeSave();
+        }
       }));
       gal.appendChild(li);
     }
+    lastGal = ''; for (let i = 0; i < get(26); i++) lastGal += ex.wasm_code(1 + i) + ',';
   }
 
   /* ------------------------------------------------------------------ deep controls */
@@ -584,6 +605,10 @@ registerProcessor('snow67-out', SnowOut);`;
     if (growing !== lastGrowing) {   // (once grown, the new score starts a block later: describe it after that)
       lastGrowing = growing;
       if (growing) caption(true); else { setTimeout(() => caption(true), 150); thumbFor(curCode()); }
+    }
+    {   // the gallery changed on the FM-1's own screen (REC, knob 4 EMPTY): show it here too
+      let sig = ''; for (let i = 0; i < get(26); i++) sig += ex.wasm_code(1 + i) + ',';
+      if (sig !== lastGal) drawGallery();
     }
     if (curCode() !== lastCode && !growing) { lastCode = curCode(); drawGallery(); }
     if (now - lastSlow > 400) {

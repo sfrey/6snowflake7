@@ -57,6 +57,8 @@ static sf_code_t g_grow_code;
 static uint32_t g_toast_ms, g_flash_dirty_ms, g_sel_tap_ms;
 static sf_code_t g_edit;                        /* the CODE page: the code being typed, and the place at the cursor */
 static uint8_t g_edit_place;
+static uint8_t g_empty_n;                       /* GALLERY knob 4: clicks towards emptying the slot (4 empty it) */
+static uint32_t g_empty_ms;
 /* the audio interrupt's load, in % of its time (the FM-1 only; shown by a second tap of SEL) */
 static volatile uint32_t sf_cpu_now, sf_cpu_peak, sf_cpu_over;
 static char g_toast[40];
@@ -444,7 +446,9 @@ static void sf_draw_bottom(void)
     if (g_page == PG_GALLERY) {
         lbl[1] = "PLAY"; sf_cat(val[1], "GROW", 12);
         lbl[2] = "REC"; sf_cat(val[2], "KEEP", 12);
-        lbl[3] = "";
+        lbl[3] = "EMPTY";
+        if (!g_empty_n) sf_cat(val[3], "TURN", 12);
+        else { sf_utoa(val[3], g_empty_n); sf_cat(val[3], "/4", 12); }
     }
     sf_draw_knobs(lbl, val, (int32_t)(g_touched < 4u ? g_touched : 255u));
 }
@@ -850,8 +854,31 @@ static void sf_app_step(void)
 #endif
              ) != 0) {
             if (g_page == PG_CODE) { if (k < 2u) sf_code_edit(k == 0u ? e : 0, k == 1u ? e : 0); }
-            else sf_turn_knob(k, e);
+            else if (g_page == PG_GALLERY && k == 3u) {   /* EMPTY: four clicks clockwise, on purpose */
+                g_empty_n = e < 0 ? 0u : (uint8_t)(g_empty_n + (uint32_t)e);
+                g_empty_ms = now;
+                g_touched = 3;
+                if (g_empty_n >= 4u) {
+                    char t[32] = "FLAKE ", n[4];
+                    g_empty_n = 0;
+                    sf_utoa(n, g.gal_sel + 1u);
+                    sf_cat(t, n, sizeof t);
+                    if (g.gallery[g.gal_sel]) {
+                        g.gallery[g.gal_sel] = 0;
+                        sf_cat(t, " EMPTIED", sizeof t);
+                        g_flash_dirty_ms = now;
+                        g_dirty |= D_MAIN;
+                    } else sf_cat(t, " IS EMPTY", sizeof t);
+                    sf_toast(t);
+                }
+                g_dirty |= D_KNOBS;
+            } else {
+                if (g_page == PG_GALLERY && g_empty_n) { g_empty_n = 0; g_dirty |= D_KNOBS; }   /* (another slot: start again) */
+                sf_turn_knob(k, e);
+            }
         }
+
+    if (g_empty_n && (now - g_empty_ms > 2000u || g_page != PG_GALLERY)) { g_empty_n = 0; g_dirty |= D_KNOBS; }   /* a pause: no */
 
     sf_midi_in();
     sf_apply_params();

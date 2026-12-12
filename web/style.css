@@ -127,8 +127,8 @@ input[type="range"] { width: 100%; accent-color: var(--frost); min-height: 28px;
 .gallery li { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .gallery canvas { width: 100%; aspect-ratio: 1; border-radius: 50%; background: var(--bg); }
 .gallery .code { font-family: ui-monospace, monospace; font-weight: 700; letter-spacing: .08em; }
-.gallery .btns { display: flex; gap: 6px; }
-.gallery button { padding: 4px 8px; min-height: 36px; font-size: 14px; flex: 1; }
+.gallery .btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.gallery button { padding: 4px 8px; min-height: 36px; font-size: 14px; flex: 1 1 auto; min-width: 0; }
 
 .meter { display: inline-block; width: 140px; height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; }
 .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--frost), var(--amber)); }
