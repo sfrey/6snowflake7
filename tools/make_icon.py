@@ -66,7 +66,26 @@ def social(fonts="/usr/share/fonts/opentype/inter"):
     d = ImageDraw.Draw(im)
     bold = ImageFont.truetype(f"{fonts}/Inter-Bold.otf", 78)
     reg = ImageFont.truetype(f"{fonts}/Inter-Regular.otf", 36)
-    d.text((540, 195), "6 Snowflake 7", font=bold, fill=ICE)
+    big = ImageFont.truetype(f"{fonts}/Inter-Bold.otf", 120)
+    x, y = 540, 150                        # "6❄7": the snowflake is the crystal itself (Inter has no U+2744)
+    d.text((x, y), "6", font=big, fill=ICE)
+    w6 = d.textlength("6", font=big)
+    r = 46                                 # a simple six-armed flake, glyph-sized, drawn 4x and scaled down
+    g = Image.new("RGBA", (4 * (2 * r + 20), 4 * (2 * r + 20)), (0, 0, 0, 0))
+    gd, o = ImageDraw.Draw(g), 4 * (r + 10)
+    def seg(xa, ya, xb, yb):
+        gd.line([o + 4 * xa, o + 4 * ya, o + 4 * xb, o + 4 * yb], fill=ICE, width=36)
+        for px, py in ((xa, ya), (xb, yb)):
+            gd.ellipse([o + 4 * px - 18, o + 4 * py - 18, o + 4 * px + 18, o + 4 * py + 18], fill=ICE)
+    for k, (dx, dy) in enumerate(DIRS):
+        seg(0, 0, dx * r, dy * r)
+        for kk in ((k + 1) % 6, (k + 5) % 6):
+            ex, ey = DIRS[kk]
+            seg(dx * r * 0.55, dy * r * 0.55, dx * r * 0.55 + ex * r * 0.32, dy * r * 0.55 + ey * r * 0.32)
+    g = g.resize((2 * r + 20, 2 * r + 20), Image.LANCZOS)
+    cx, cy = int(x + w6 + 22 + r), y + 86
+    im.paste(g, (cx - r - 10, cy - r - 10), g)
+    d.text((cx + r + 22, y), "7", font=big, fill=ICE)
     d.text((544, 305), "Every song is a snow crystal.", font=reg, fill=CYAN)
     d.text((544, 365), "Firmware for the M-VAVE FM-1", font=reg, fill=ICE)
     d.text((544, 412), "and a studio in your browser.", font=reg, fill=ICE)
