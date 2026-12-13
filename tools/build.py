@@ -9,7 +9,7 @@ Outputs in build/: 6snowflake7.bin (app), loader/ota.bin (update loader),
 6snowflake7.fwsc (package). See README.md for the toolchain and the SDK.
 
 --board smk37 (or BOARD=smk37) builds for the M-Vave SMK-37 (docs/SMK37.md): -DBOARD_SMK37=1 for the app and the
-loader, identity SMK-37 Pro_678, the SMK flash layout (fm1pkg_make.py, app slot
+loader, identity SMK-37 Pro_867, the SMK flash layout (fm1pkg_make.py, app slot
 0x97400), the package build/6snowflake7-smk37.fwsc. --model elite / mke (or MODEL=) with smk37: the same build under the
 SMK-37 Elite's or the MKE-P37's model name (identity, loader and update record; -DSMK_MODEL), so M-Vave's updater
 still takes that unit's factory package: 6snowflake7-smk37-elite.fwsc, -mke.fwsc. The default stays the FM-1.
@@ -55,13 +55,13 @@ SDK_SHA256 = {
 }
 
 BOARD = "fm1"                       # fm1 (default) or smk37: BOARD env or --board
-BOARD_PREFIX = {"fm1": "FM-1_67", "smk37": "SMK-37 Pro_67"}   # identity: prefix + "8", fixed (6❄7: 678; checked free in the Hub 2026-12-13)
+BOARD_PREFIX = {"fm1": "FM-1_86", "smk37": "SMK-37 Pro_86"}   # identity: prefix + "7", fixed (6❄7: 867; outside FM-1+VA's 079-799 and the 9xx families)
 BOARD_DEFS = {"fm1": [], "smk37": ["-DBOARD_SMK37=1"]}
 MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # smk37: one keyboard, three names
 DATA_FAMILY = "SIXFLD"              # the SMK store's owner tag (store.h): 1..7 of A-Z 0-9
 SCREEN_NAME = "6SNOWFLAKE7"         # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0xBEBF              # frost blue, #BCD6F8
-PRODUCT = "FM-1_678"                # 6 Snowflake 7: FM-1_678 for every build (a release changes only the version text)
+PRODUCT = "FM-1_867"                # 6 Snowflake 7: FM-1_867 for every build (a release changes only the version text)
 VERSION = "0.2"                     # APP_VER for builds
 
 
@@ -298,7 +298,7 @@ def mmio_check():
 def main():
     global PRODUCT, VERSION, BOARD, APP_SLOT
     ap = argparse.ArgumentParser()
-    ap.add_argument("--release", metavar="X.Y", help="release build: version string X.Y (the identity stays FM-1_678)")
+    ap.add_argument("--release", metavar="X.Y", help="release build: version string X.Y (the identity stays FM-1_867)")
     ap.add_argument("--board", choices=sorted(BOARD_PREFIX), default=None,
                     help="target board: fm1 (default) or smk37 (default: $BOARD, else fm1)")
     ap.add_argument("--model", choices=sorted(MODELS), default=None,
@@ -318,7 +318,7 @@ def main():
         BOARD_DEFS[BOARD] = [*BOARD_DEFS[BOARD], f'-DSMK_MODEL="{MODELS[model]}"']
         BOARD_PREFIX[BOARD] = BOARD_PREFIX[BOARD].replace(MODELS["pro"], MODELS[model])
         suffix += "-" + model
-    PRODUCT = BOARD_PREFIX[BOARD] + "8"
+    PRODUCT = BOARD_PREFIX[BOARD] + "7"
     name = f"6snowflake7{suffix}.fwsc"
     if a.release:                   # one digit each: the identity has room for two (X.Y; a .Z only in the text)
         m = re.fullmatch(r"(\d)\.(\d)(\.\d)?(-[A-Za-z0-9]+)?", a.release)

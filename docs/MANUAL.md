@@ -15,7 +15,7 @@ and the flake plays as a song. Everything below also works in the browser studio
 3. **Install:** connect the FM-1 with a USB data cable and run `python3 tools/fm1_install.py 6snowflake7.fwsc`
    (or use the FM-1 Firmware Hub in Chrome or Edge). Don't unplug while it writes.
 4. **If an install is interrupted,** hold **OCT−** while powering on for the USB rescue mode, and install again.
-5. Its identity is `FM-1_678`, so it keeps its own settings and does not overwrite another firmware's.
+5. Its identity is `FM-1_867`, so it keeps its own settings and does not overwrite another firmware's.
 6. **Both FM-1 flash chips** (the original and the newer one) are supported. Only the original has been tried so
    far; if your FM-1 has the newer chip, please report how it goes. If the rescue screen ever says UNKNOWN FLASH,
    settings are kept only until power-off and updates are refused: please report that too.
