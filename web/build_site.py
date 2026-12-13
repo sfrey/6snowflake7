@@ -37,6 +37,8 @@ nav { display: flex; flex-wrap: wrap; gap: 14px; font-size: 14px; }
 nav a { color: #bcd6f2; text-decoration: none; padding: 4px 8px; border-radius: 6px; }
 nav a:hover, nav a.active { color: #fff; background: rgba(188, 214, 242, 0.14); }
 main { max-width: 960px; margin: 28px auto 64px; padding: 0 20px; }
+.foot { max-width: 960px; margin: -40px auto 40px; padding: 0 20px; color: #9fb3cc; font-size: 13.5px; }
+.foot a { color: #96d6ff; }
 h1 { font-size: 28px; margin: 0 0 12px; color: #fff; }
 h2 { font-size: 20px; margin: 28px 0 10px; color: #cfe4fb; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 6px; }
 h3 { font-size: 16px; margin: 18px 0 8px; color: #ffc46b; }
@@ -218,9 +220,11 @@ def page_shell(title: str, active: str, body: str) -> str:
     <a href="manual.html"{cur("manual")}>Manual</a>
     <a href="cheatsheet.html"{cur("cheatsheet")}>Cheat sheet</a>
     <a href="download.html"{cur("download")}>Download</a>
+    <a href="https://github.com/sfrey/6snowflake7">GitHub</a>
   </nav>
 </div></header>
 <main>{body}</main>
+<footer class="foot"><p>6❄7 is free software (GPL-3.0). Source code, issues and releases: <a href="https://github.com/sfrey/6snowflake7">github.com/sfrey/6snowflake7</a>.</p></footer>
 </body>
 </html>
 """
