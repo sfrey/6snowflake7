@@ -21,4 +21,6 @@ Draft for testing: not published. **Beta: tested on an FM-1 with the original fl
 - **SELECT picks the slot on GALLERY,** as it picks the place on CODE. In the studio the knobs and encoders show the FM-1 screen's labels on every page, and VOLUME sits with GROW.
 - **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a wider gallery, and presses that never select text or get lost on touch screens.
 
+Known issue: holding OCT− at power-on does not reach the USB rescue on at least one FM-1; install from a computer instead.
+
 Identity `FM-1_867`. Settings saved by 0.1 are reset (new store version); settings saved by earlier 0.2 builds are kept.
