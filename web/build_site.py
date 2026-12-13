@@ -195,6 +195,17 @@ def page_shell(title: str, active: str, body: str) -> str:
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>{html.escape(title)} — 6❄7</title>
+<meta name="description" content="6 Snowflake 7 {html.escape(title.lower())}: snow-crystal music for the M-VAVE FM-1.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="6 Snowflake 7">
+<meta property="og:title" content="6 Snowflake 7 {html.escape(title.lower())}">
+<meta property="og:description" content="Snow-crystal music for the M-VAVE FM-1: firmware and a studio in your browser.">
+<meta property="og:url" content="https://sfrey.github.io/6snowflake7/{active}.html">
+<meta property="og:image" content="https://sfrey.github.io/6snowflake7/icons/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://sfrey.github.io/6snowflake7/icons/social-card.png">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <style>{DOC_CSS}</style>
 </head>

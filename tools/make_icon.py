@@ -58,10 +58,26 @@ def png(size, rounded=True):
     return im.resize((size, size), Image.LANCZOS)
 
 
+def social(fonts="/usr/share/fonts/opentype/inter"):
+    """the link preview (Open Graph / Twitter card), 1200 x 630: the crystal and the name (Inter, OFL)"""
+    from PIL import ImageFont
+    im = Image.new("RGB", (1200, 630), BG)
+    im.paste(png(440, rounded=False).convert("RGB"), (50, 95))
+    d = ImageDraw.Draw(im)
+    bold = ImageFont.truetype(f"{fonts}/Inter-Bold.otf", 78)
+    reg = ImageFont.truetype(f"{fonts}/Inter-Regular.otf", 36)
+    d.text((540, 195), "6 Snowflake 7", font=bold, fill=ICE)
+    d.text((544, 305), "Every song is a snow crystal.", font=reg, fill=CYAN)
+    d.text((544, 365), "Firmware for the M-VAVE FM-1", font=reg, fill=ICE)
+    d.text((544, 412), "and a studio in your browser.", font=reg, fill=ICE)
+    return im
+
+
 if __name__ == "__main__":
     out = Path(__file__).resolve().parent.parent / "web" / "icons"
     (out / "icon.svg").write_text(svg(), encoding="utf-8")
     png(192).save(out / "icon-192.png")
     png(512).save(out / "icon-512.png")
     png(180, rounded=False).convert("RGB").save(out / "apple-touch-icon.png")   # iOS rounds it itself
+    social().save(out / "social-card.png", optimize=True)
     print("icons ->", out)
