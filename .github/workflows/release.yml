@@ -92,13 +92,21 @@ jobs:
         with:
           subject-path: build/6snowflake7*.fwsc
 
-      - name: Publish GitHub Release (tags only)
+      - name: Publish GitHub Release (tags only; the draft of this version becomes the release)
         if: github.ref_type == 'tag'
-        uses: softprops/action-gh-release@v2
-        with:
-          prerelease: ${{ contains(github.ref_name, '-') }}
-          files: |
-            build/6snowflake7.fwsc
-            build/6snowflake7-[0-9]*.fwsc
-            build/SHA256SUMS
-          generate_release_notes: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          T="$GITHUB_REF_NAME"
+          V="${T#v}"
+          TITLE="6❄7 v${V%-beta} beta"
+          FILES="build/6snowflake7.fwsc build/6snowflake7-${V}.fwsc build/SHA256SUMS"
+          D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq "[.[] | select(.draft and .tag_name == \"$T\")][0].id // empty")
+          if [ -n "$D" ]; then
+            gh release upload "$T" $FILES --clobber
+            # not a pre-release: releases/latest/download/6snowflake7.fwsc (README, manual, studio) needs "latest"
+            gh release edit "$T" --draft=false --prerelease=false --latest --tag "$T" --target "$GITHUB_SHA" \
+              --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
+          else
+            gh release create "$T" $FILES --latest --verify-tag --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
+          fi

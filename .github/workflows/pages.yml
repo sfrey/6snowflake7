@@ -1,8 +1,9 @@
 name: Deploy the 6 Snowflake 7 studio to GitHub Pages
 
-# Manual for now: GitHub Pages needs a public repository (or a paid plan). Once 6 Snowflake 7 is public, add
-#   push: { branches: ["main"] }
+# Public since 2026-12-13: every push to the default branch rebuilds the site.
 on:
+  push:
+    branches: ["claude/project-thread-nm00c0"]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +28,8 @@ jobs:
         run: python3 web/build_site.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
