@@ -18,6 +18,7 @@ Draft for testing: not published. **Beta: tested on an FM-1 with the original fl
 - **One Flurry:** Flurry is only a form now. The move on G3 is Icefall, the arpeggiator page is DRIFT ARP, and the preset is Squall.
 - **Record in the studio, as MP3 (default) or WAV,** with the red-dot button beside Play and Grow.
 - **The FM-1's USB audio input is named 6snowflake7 FM-1** (it said GAZE-1); record it in Audacity, QuickTime or GarageBand (see the manual's "Recording your FM-1").
+- **SELECT picks the slot on GALLERY,** as it picks the place on CODE. In the studio the knobs and encoders show the FM-1 screen's labels on every page, and VOLUME sits with GROW.
 - **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a wider gallery, and presses that never select text or get lost on touch screens.
 
 Identity `FM-1_678`. Settings saved by 0.1 are reset (new store version); settings saved by earlier 0.2 builds are kept.

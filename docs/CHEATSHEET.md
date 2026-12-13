@@ -7,7 +7,7 @@ Beta: tested on an FM-1 with the original flash chip, designed for both chips.
 | Play / stop | PLAY |
 | New flake | hold OCT+ |
 | Weather | HOME, HOME (Habit Pad): knob 1 TEMP, knob 2 HUMID |
-| Form / lead voice / preset | SELECT / ALGORITHM / PRESETS encoders |
+| Form / lead voice / preset | SELECT / ALGORITHM / PRESETS encoders (on GALLERY, SELECT = slot) |
 | Keep a flake | REC (see them: SEQ ×4) |
 | Empty a slot | GALLERY: knob 4, four clicks clockwise |
 | Type a code | SEQ ×5 (CODE): knob 1 / SELECT = place, knob 2 / ALGORITHM = character, C–B = key, PLAY grows |
@@ -28,7 +28,7 @@ Beta: tested on an FM-1 with the original flash chip, designed for both chips.
 | SONG (SEQ) | FORM | SCALE | KEY | BPM |
 | MIX (SEQ ×2) | LEAD | PAD | BASS | CHOIR |
 | DRUMS (SEQ ×3) | KIT | DRUMS | | |
-| GALLERY (SEQ ×4) | SLOT | PLAY grows | REC keeps | EMPTY (4 clicks →) |
+| GALLERY (SEQ ×4) | SLOT (or SELECT) | PLAY grows | REC keeps | EMPTY (4 clicks →) |
 | CODE (SEQ ×5) | PLACE | CHAR | PLAY grows | |
 | DRIFT ARP (ARP) | ARP | RATE | SHAPE | OCTS |
 | GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |

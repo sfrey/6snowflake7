@@ -5,7 +5,7 @@
   const SR = 44100, CHUNK = 512;
   const $ = (id) => document.getElementById(id);
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PG = { HOME: 0, HABIT: 1, W1: 2, W2: 3, VOICE: 4, ENV: 5, SHIM: 6, SONG: 7, MIX: 8, DRUMS: 9, GALLERY: 10, ARP: 11, GLOBAL: 12 };
+  const PG = { HOME: 0, HABIT: 1, W1: 2, W2: 3, VOICE: 4, ENV: 5, SHIM: 6, SONG: 7, MIX: 8, DRUMS: 9, GALLERY: 10, ARP: 11, GLOBAL: 12, CODE: 13 };
   const BTN = { OCT_DOWN: 0, OCT_UP: 1 };
   const STORE_KEY = 'sixfold-store-v3', THUMB_KEY = 'sixfold-thumbs';
 
@@ -280,9 +280,9 @@ registerProcessor('snow67-out', SnowOut);`;
   }
   // the sound, grouped and named as on the FM-1's pages (the button that opens each page in brackets)
   const SOUND_GROUPS = [
-    [PG.W1, 'Weather I (FX)', [0, 1, 2, 3]], [PG.W2, 'Weather II (FX, FX)', [0, 1, 2, 3]],
-    [PG.SHIM, 'Shimmer (LFO)', [0, 1, 2, 3]], [PG.MIX, 'Mix (SEQ, SEQ)', [0, 1, 2, 3]],
-    [PG.DRUMS, 'Drums (SEQ ×3)', [0, 1]], [PG.HOME, 'Flake (HOME)', [2]],
+    [PG.W1, 'Weather I (FX)', [0, 1, 2, 3]], [PG.W2, 'Weather II (FX ×2)', [0, 1, 2, 3]],
+    [PG.SHIM, 'Shimmer (LFO)', [0, 1, 2, 3]], [PG.MIX, 'Mix (SEQ ×2)', [0, 1, 2, 3]],
+    [PG.DRUMS, 'Drums (SEQ ×3)', [0, 1]], [PG.HOME, 'Flake (HOME)', [2, 3]],
   ];
   const SOUND_NOTES = { [`${PG.HOME}-2`]: 'how fast the flake grows, and how bright' };
   function buildPedals() {
@@ -294,7 +294,6 @@ registerProcessor('snow67-out', SnowOut);`;
       for (const k of ks) slider(box, pg, k, SOUND_NOTES[`${pg}-${k}`] || PEDAL_NOTES[cstr(ex.wasm_knob_label(pg, k))]);
       pedals.appendChild(g);
     }
-    slider($('outvol'), PG.HOME, 3);              // the FM-1's VOLUME (FLAKE page, knob 4)
   }
   function syncSliders() {
     for (const s of sliders) {
@@ -417,6 +416,11 @@ registerProcessor('snow67-out', SnowOut);`;
         val = knobText(pg, i);
         const max = ex.wasm_knob_max(pg, i) || 1;
         ang = -135 + 270 * Math.min(1, knob(pg, i) / max);
+      } else if (k.enc === ENC.SELECT && (pg === PG.CODE || pg === PG.GALLERY)) {   // the place / the slot, as knob 1
+        name = cstr(ex.wasm_knob_label(pg, 0)); val = knobText(pg, 0);
+        ang = pg === PG.CODE ? -135 + 45 * (parseInt(val, 10) - 1) : -135 + 270 * knob(pg, 0) / 7;
+      } else if (k.enc === ENC.ALGORITHM && pg === PG.CODE) {                          // the character, as knob 2
+        name = cstr(ex.wasm_knob_label(pg, 1)); val = knobText(pg, 1); ang = 0;
       } else if (k.enc === ENC.SELECT) { val = text(1, get(10)); ang = -135 + 54 * get(10); }
       else if (k.enc === ENC.ALGORITHM) { const h = knob(PG.VOICE, 0); val = text(3, h); ang = -135 + 45 * h; }
       else { val = text(8, get(11)); ang = -135 + 24.5 * get(11); }
@@ -481,10 +485,11 @@ registerProcessor('snow67-out', SnowOut);`;
   }
 
   /* ------------------------------------------------------------------ deep controls */
+  const DEEP_NAMES = { [PG.SONG]: 'Song (SEQ)', [PG.VOICE]: 'Voice (EDIT)', [PG.ENV]: 'Envelope (ENV)', [PG.ARP]: 'Drift arp (ARP)', [PG.GLOBAL]: 'Global (GLO)' };
   function buildDeep() {
     const deep = $('deep');
     for (const pg of [PG.SONG, PG.VOICE, PG.ENV, PG.ARP, PG.GLOBAL]) {
-      const h = document.createElement('h3'); h.textContent = text(9, pg); deep.appendChild(h);
+      const h = document.createElement('h3'); h.textContent = DEEP_NAMES[pg]; deep.appendChild(h);
       const box = document.createElement('div'); box.className = 'sliders'; deep.appendChild(box);
       for (let k = 0; k < 4; k++) {
         if (pg === PG.SONG && k <= 1) continue;     // the form and scale have their own chips

@@ -74,7 +74,9 @@ TEMP also makes the voices glassier (colder stretches the overtones); HUMID brig
 | SAVE | save everything to flash (waits until the song stops) |
 | SEL (tap) | a lab note: the flake's habit, temperature and how much of it is ice; tap again for the CPU load |
 
-The three encoders: **SELECT** changes the form, **ALGORITHM** the lead habit, **PRESETS** the preset.
+The three encoders: **SELECT** changes the form, **ALGORITHM** the lead habit, **PRESETS** the preset. On GALLERY,
+SELECT picks the slot (like knob 1); on CODE, SELECT moves the cursor and ALGORITHM changes the character (like knobs
+1 and 2). The studio's encoders are relabelled to match on those pages.
 
 ## Moves and keys (hold SEL)
 
@@ -111,7 +113,7 @@ powers the FM-1 over USB.
 | GLOBAL (GLO) | MIDI | EVOLVE | MOTION | START |
 
 FORM, SCALE and KEY regrow the song from the same seed, so you hear the same flake in another form, scale or key.
-On GALLERY, knob 1 picks the slot, PLAY grows its flake and REC keeps the current flake there. To empty the slot,
+On GALLERY, knob 1 (or SELECT) picks the slot, PLAY grows its flake and REC keeps the current flake there. To empty the slot,
 turn knob 4 (EMPTY) four clicks clockwise: the count shows under EMPTY, and the fourth click empties it. Stopping for
 two seconds or turning back cancels, so a bump does nothing. SAVE keeps the change. In the studio, each kept flake
 has an Empty button, with Undo for a few seconds after.
@@ -240,6 +242,8 @@ Still a beta: tested on an FM-1 with the original flash chip, designed for both 
   peak, and how many voices may play (and `X` and a number, if any block was late).
 - **Smoother bass:** a repeated note now carries on in the voice already playing it, instead of stacking copies that
   made a rough, buzzing pulse (heard in D93-N3V2's first arm); the SEED arm's bass is softer and held.
+- **Studio:** the knobs show the same labels as the FM-1's screen on every page (SLOT, PLACE, CHAR, PLAY GROW,
+  REC KEEP, EMPTY), VOLUME sits with GROW under Flake, and the Deep controls are named like the FM-1's pages.
 - **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a gallery
   8 or 4 across, and presses that never select text or get lost on touch screens. The Habit Pad's NEEDLE region
   is teal, as on the FM-1, and the app icon is the splash screen's crystal.

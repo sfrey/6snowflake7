@@ -428,31 +428,36 @@ static void sf_draw_top(void)
     sf_draw_bar(left, right, C_ICE);
 }
 
+/* what a knob shows on a page: its label and value (the screen's bottom row and the studio's knobs read the same) */
+static const char *sf_knob_disp(uint32_t pg, uint32_t k, char *val)
+{
+    const sf_knob_t *kn = &SF_KNOBS[pg % PG_COUNT][k & 3u];
+    const char *lbl = kn->lbl;
+    val[0] = 0;
+    if (kn->p) sf_knob_text(kn->kind, *kn->p, val);
+    if (pg == PG_CODE) {
+        char t[12];
+        if (k == 0u) { sf_utoa(val, g_edit_place + 1u); sf_cat(val, "/7", 12); }
+        else if (k == 1u) { sf_code_text(g_edit, t); val[0] = t[g_edit_place < 3u ? g_edit_place : g_edit_place + 1u]; val[1] = 0; }
+        else if (k == 2u) { lbl = "PLAY"; sf_cat(val, "GROW", 12); }
+    } else if (pg == PG_GALLERY) {
+        if (k == 1u) { lbl = "PLAY"; sf_cat(val, "GROW", 12); }
+        else if (k == 2u) { lbl = "REC"; sf_cat(val, "KEEP", 12); }
+        else if (k == 3u) {
+            lbl = "EMPTY";
+            if (!g_empty_n) sf_cat(val, "TURN", 12);
+            else { sf_utoa(val, g_empty_n); sf_cat(val, "/4", 12); }
+        }
+    }
+    return lbl;
+}
+
 static void sf_draw_bottom(void)
 {
     const char *lbl[4];
     char val[4][12];
     uint32_t k;
-    for (k = 0; k < 4u; k++) {
-        const sf_knob_t *kn = &SF_KNOBS[g_page][k];
-        lbl[k] = kn->lbl;
-        val[k][0] = 0;
-        if (kn->p) sf_knob_text(kn->kind, *kn->p, val[k]);
-    }
-    if (g_page == PG_CODE) {
-        char t[12];
-        sf_utoa(val[0], g_edit_place + 1u); sf_cat(val[0], "/7", 12);
-        sf_code_text(g_edit, t);
-        val[1][0] = t[g_edit_place < 3u ? g_edit_place : g_edit_place + 1u]; val[1][1] = 0;
-        lbl[2] = "PLAY"; sf_cat(val[2], "GROW", 12);
-    }
-    if (g_page == PG_GALLERY) {
-        lbl[1] = "PLAY"; sf_cat(val[1], "GROW", 12);
-        lbl[2] = "REC"; sf_cat(val[2], "KEEP", 12);
-        lbl[3] = "EMPTY";
-        if (!g_empty_n) sf_cat(val[3], "TURN", 12);
-        else { sf_utoa(val[3], g_empty_n); sf_cat(val[3], "/4", 12); }
-    }
+    for (k = 0; k < 4u; k++) lbl[k] = sf_knob_disp(g_page, k, val[k]);
     sf_draw_knobs(lbl, val, (int32_t)(g_touched < 4u ? g_touched : 255u));
 }
 
@@ -833,6 +838,10 @@ static void sf_app_step(void)
 #endif
          ) != 0 && g_page == PG_CODE) {
         sf_code_edit(e, 0);
+    } else if (e != 0 && g_page == PG_GALLERY) {    /* SELECT picks the slot, as it picks the place on CODE */
+        g_empty_n = 0;
+        sf_turn_knob(0u, e);
+        g_dirty |= D_KNOBS;
     } else if (e != 0) {
         g.form = (uint8_t)((uint32_t)((int32_t)g.form + e + FM_COUNT * 4) % FM_COUNT);
         if (!g_growing)
@@ -1113,15 +1122,16 @@ WASM_EXPORT void wasm_knob_set(uint32_t page, uint32_t k, uint32_t v)
         g_page = (uint8_t)pg;
     }
 }
-WASM_EXPORT const char *wasm_knob_label(uint32_t page, uint32_t k) { return SF_KNOBS[page % PG_COUNT][k & 3u].lbl; }
+WASM_EXPORT const char *wasm_knob_label(uint32_t page, uint32_t k) { char v[12]; return sf_knob_disp(page, k, v); }
 WASM_EXPORT uint32_t wasm_knob_kind(uint32_t page, uint32_t k) { return SF_KNOBS[page % PG_COUNT][k & 3u].kind; }
 WASM_EXPORT uint32_t wasm_knob_max(uint32_t page, uint32_t k) { return sf_kind_max(SF_KNOBS[page % PG_COUNT][k & 3u].kind); }
 static char g_wtxt[160];
 WASM_EXPORT const char *wasm_knob_text(uint32_t page, uint32_t k)
 {
-    const sf_knob_t *kn = &SF_KNOBS[page % PG_COUNT][k & 3u];
+    char v[12];
     g_wtxt[0] = 0;
-    if (kn->p) sf_knob_text(kn->kind, *kn->p, g_wtxt);
+    sf_knob_disp(page, k, v);
+    sf_cat(g_wtxt, v, sizeof g_wtxt);
     return g_wtxt;
 }
 WASM_EXPORT const char *wasm_text(uint32_t id, uint32_t arg)
