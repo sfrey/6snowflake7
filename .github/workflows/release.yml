@@ -107,6 +107,9 @@ jobs:
             # not a pre-release: releases/latest/download/6snowflake7.fwsc (README, manual, studio) needs "latest"
             gh release edit "$T" --draft=false --prerelease=false --latest --tag "$T" --target "$GITHUB_SHA" \
               --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
+          elif gh release view "$T" >/dev/null 2>&1; then   # published from the web page: add the files and the notes
+            gh release upload "$T" $FILES --clobber
+            gh release edit "$T" --prerelease=false --latest --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
           else
             gh release create "$T" $FILES --latest --verify-tag --title "$TITLE" --notes-file docs/RELEASE-NOTES.md
           fi
