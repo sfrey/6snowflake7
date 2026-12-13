@@ -20,4 +20,4 @@ Draft for testing: not published. **Beta: tested on an FM-1 with the original fl
 - **The FM-1's USB audio input is named 6snowflake7 FM-1** (it said GAZE-1); record it in Audacity, QuickTime or GarageBand (see the manual's "Recording your FM-1").
 - **Studio:** Play and Grow under the screen, Scale buttons, Sound sliders grouped like the FM-1's pages, a wider gallery, and presses that never select text or get lost on touch screens.
 
-Identity `FM-1_94N`. Settings saved by 0.1 are reset (new store version); settings saved by earlier 0.2 builds are kept.
+Identity `FM-1_940`. Settings saved by 0.1 are reset (new store version); settings saved by earlier 0.2 builds are kept.

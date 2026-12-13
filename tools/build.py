@@ -61,7 +61,7 @@ MODELS = {"pro": "SMK-37 Pro", "elite": "SMK-37 Elite", "mke": "MKE-P37"}   # sm
 DATA_FAMILY = "SIXFLD"              # the SMK store's owner tag (store.h): 1..7 of A-Z 0-9
 SCREEN_NAME = "6SNOWFLAKE7"         # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0xBEBF              # frost blue, #BCD6F8
-PRODUCT = "FM-1_940"                # 6 Snowflake 7: 94N
+PRODUCT = "FM-1_940"                # 6 Snowflake 7: FM-1_940 (prefix FM-1_94 + 0; --release X.Y would put Y last)
 VERSION = "0.2"                     # APP_VER for builds
 
 
