@@ -100,7 +100,7 @@ powers the FM-1 over USB.
 | --- | --- | --- | --- | --- |
 | FLAKE, HABIT PAD (HOME) | TEMP | HUMID | GROW | VOLUME |
 | WEATHER I (FX) | RIME | HEXAD | KOCH | LAKE |
-| WEATHER II (FX, FX) | SNOW | CAVE | WIND | DECAY |
+| WEATHER II (FX ×2) | SNOW | CAVE | WIND | DECAY |
 | VOICE (EDIT) | LEAD | PAD | SPARK | BASS |
 | ENVELOPE (ENV) | ATK | DEC | SUS | REL |
 | SHIMMER (LFO) | VIB | RATE | SPIN | TWINKLE |
