@@ -8,5 +8,6 @@
   "play": "https://sfrey.github.io/6snowflake7/",
   "cheat": "https://sfrey.github.io/6snowflake7/cheatsheet.html",
   "image": "assets/hub-card.png",
-  "color": "#96D6FF"
+  "color": "#96D6FF",
+  "verify": "hub-e7456d19"
 }
