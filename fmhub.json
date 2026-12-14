@@ -1,0 +1,12 @@
+{
+  "what": "Every song is a snow crystal. Set the weather, watch a six-armed flake grow on screen, then hear it, one section per arm. Six forms in four scales, weather effects, moves to play over it, and seven-character flake codes to share. A browser studio runs the same code.",
+  "displayname": "6❄7 (6 Snowflake 7)",
+  "author": "sfrey",
+  "kinds": [
+    "synth"
+  ],
+  "play": "https://sfrey.github.io/6snowflake7/",
+  "cheat": "https://sfrey.github.io/6snowflake7/cheatsheet.html",
+  "image": "assets/hub-card.png",
+  "color": "#96D6FF"
+}
