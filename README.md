@@ -5,7 +5,7 @@ same code in your browser). You set the weather, a flake grows on screen, and th
 is one section of the song, read from the centre out.
 
 > [!WARNING]
-> **Beta 0.2.** 6❄7 has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
+> **Beta 0.3.** 6❄7 has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
 > though it is designed to work with both. Back up your FM-1's factory flash before you try it, and please report
 > what happens.
 
@@ -33,6 +33,13 @@ is one section of the song, read from the centre out.
 - **The Bentley gallery** keeps eight flakes, named for Wilson Bentley, who photographed snowflakes for 46 winters.
 - **Accessible:** FM-1 Live screen reader support on the hardware; in the browser, every control works from the
   keyboard, there is a live spoken caption of what is playing, and the motion can be switched off.
+
+## New in beta 0.3
+
+A studio that fits together: on a computer the FM-1 screen sits beside its controls with the keyboard underneath
+(no more empty column), the start card floats over the instrument, a MIDI keyboard can play the studio, and Space
+and N play and grow from anywhere on the page. The firmware's sound is unchanged. See
+[What's new](docs/MANUAL.md#whats-new-in-beta-03).
 
 ## New in beta 0.2
 

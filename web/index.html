@@ -27,7 +27,7 @@
 <a class="skip" href="#studio">Skip to the studio</a>
 <header class="top">
   <a class="brand" href="index.html"><img src="icons/icon-192.png" alt="" width="32" height="32"><span aria-hidden="true">6❄7</span><span class="vh">6 Snowflake 7</span></a>
-  <span class="hver" title="Beta: tested on the original FM-1 flash chip, designed for both">v0.2 beta</span>
+  <span class="hver" title="Beta: tested on the original FM-1 flash chip, designed for both">v0.3 beta</span>
   <nav aria-label="Site">
     <a href="index.html" aria-current="page">Studio</a>
     <a href="manual.html">Manual</a>
@@ -37,64 +37,67 @@
   </nav>
 </header>
 
-<p class="beta" role="note"><strong>Beta 0.2.</strong> Tested on an FM-1 with the original flash chip, <strong>not yet on one with the newer chip</strong> (it is designed for both). If you flash it, back up your FM-1 first.</p>
+<p class="beta" role="note"><strong>Beta 0.3.</strong> Tested on an FM-1 with the original flash chip, <strong>not yet on one with the newer chip</strong> (it is designed for both). If you flash it, back up your FM-1 first.</p>
 
 <main id="studio">
-  <section class="hero" aria-labelledby="t-flake">
-    <div class="unit">
-      <h1 id="t-flake" class="vh">The FM-1</h1>
+  <section class="inst" aria-labelledby="t-flake">
+    <h1 id="t-flake" class="vh">The FM-1</h1>
+    <div class="scol">
       <figure class="screen">
         <canvas id="screen" width="240" height="240" role="img" aria-label="The FM-1 screen, still growing a snow crystal"></canvas>
       </figure>
       <p id="caption" class="caption" aria-live="polite"></p>
       <p id="sr" class="vh" aria-live="polite"></p>
-      <div class="start" id="start-card">
-        <p class="ver">6❄7 v0.2 beta</p>
-        <p>Every 6❄7 song is a snow crystal. Pick the weather, grow a flake, and listen to it: each of its six arms is a section of the song.</p>
-        <button type="button" id="btn-start" class="big">Start the sound</button>
-        <p class="small">Browsers need one click before they make sound.</p>
-      </div>
+    </div>
 
+    <div class="ctl">
       <div class="transport" role="group" aria-label="Transport">
-        <button type="button" id="btn-play" class="big" aria-pressed="false">Play</button>
-        <button type="button" id="btn-grow">Grow a new flake</button>
+        <button type="button" id="btn-play" class="big" aria-pressed="false" aria-keyshortcuts="Space">Play</button>
+        <button type="button" id="btn-grow" aria-keyshortcuts="N">Grow a new flake</button>
         <button type="button" id="btn-rec" aria-pressed="false"><span class="dot" aria-hidden="true"></span><span class="lbl">Record an MP3</span></button>
         <select id="recfmt" aria-label="Recording format"><option value="mp3">MP3</option><option value="wav">WAV</option></select>
       </div>
-
       <div class="fm" role="group" aria-label="FM-1 controls">
         <div class="knobs" id="knobs"></div>
         <div class="knobs encs" id="encs"></div>
         <div class="fmb" id="fmbtns"></div>
       </div>
-      <div id="kbd" class="kbd" tabindex="0" role="group" aria-label="Keyboard. Focus it and use your computer keys."></div>
-      <p class="small">Hold a button to hold it, as on the FM-1 (hold OCT+ for a new flake; hold SEL and press F3 to A♯3 for the moves, or use the Moves buttons below). Your computer keys play while the keyboard has focus: <kbd>A</kbd> to <kbd>K</kbd> are white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> black ones, <kbd>Z</kbd> and <kbd>X</kbd> change the octave.</p>
     </div>
 
-    <div class="side">
-      <div class="dl">
-        <a class="dl-btn" id="dl-fw" href="https://github.com/sfrey/6snowflake7/releases/latest/download/6snowflake7.fwsc">Download the FM-1 firmware <span>beta 0.2, tested on the original chip</span></a>
-        <p class="small"><a href="manual.html#before-you-flash">How to install</a> · <a href="manual.html">Manual</a> · <a href="cheatsheet.html">Cheat sheet</a></p>
-      </div>
+    <div id="kbd" class="kbd" tabindex="0" role="group" aria-label="Keyboard. Focus it and use your computer keys."></div>
 
-      <div class="codebox">
-        <label for="code">Flake code</label>
-        <div class="row">
-          <input id="code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="9" aria-describedby="code-help">
-          <button type="button" id="btn-load">Grow it</button>
-          <button type="button" id="btn-share">Copy link</button>
-        </div>
-        <p id="code-help" class="small">Seven letters hold the whole song: the form and scale (1st), the key (2nd), the weather (3rd and 4th) and the seed. Share one and a friend hears the same flake.</p>
-      </div>
+    <div class="start" id="start-card">
+      <p class="ver">6❄7 v0.3 beta</p>
+      <p>Every 6❄7 song is a snow crystal. Pick the weather, grow a flake, and listen to it: each of its six arms is a section of the song.</p>
+      <button type="button" id="btn-start" class="big">Start the sound</button>
+      <p class="small">Browsers need one click before they make sound. Or just play: any key or knob starts it too.</p>
+    </div>
+  </section>
+  <p class="small helps">Hold a button to hold it, as on the FM-1 (hold OCT+ for a new flake; hold SEL and press F3 to A♯3 for the moves, or use the Moves buttons below). Your computer keys play while the keyboard has focus: <kbd>A</kbd> to <kbd>K</kbd> are white keys, <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> black ones, <kbd>Z</kbd> and <kbd>X</kbd> change the octave. Anywhere else on the page, <kbd>Space</kbd> plays or stops and <kbd>N</kbd> grows a new flake.</p>
 
-      <dl class="facts" id="facts">
-        <div><dt>Form</dt><dd id="f-form">-</dd></div>
-        <div><dt>Key</dt><dd id="f-key">-</dd></div>
-        <div><dt>Tempo</dt><dd id="f-bpm">-</dd></div>
-        <div><dt>Habit</dt><dd id="f-habit">-</dd></div>
-        <div><dt>Ice</dt><dd id="f-ice">-</dd></div>
-        <div><dt>Arm</dt><dd id="f-arm">-</dd></div>
-      </dl>
+  <section class="cards" aria-label="This flake">
+    <div class="codebox">
+      <label for="code">Flake code</label>
+      <div class="row">
+        <input id="code" type="text" inputmode="text" autocomplete="off" spellcheck="false" maxlength="9" aria-describedby="code-help">
+        <button type="button" id="btn-load">Grow it</button>
+        <button type="button" id="btn-share">Copy link</button>
+      </div>
+      <p id="code-help" class="small">Seven letters hold the whole song: the form and scale (1st), the key (2nd), the weather (3rd and 4th) and the seed. Share one and a friend hears the same flake.</p>
+    </div>
+
+    <dl class="facts" id="facts">
+      <div><dt>Form</dt><dd id="f-form">-</dd></div>
+      <div><dt>Key</dt><dd id="f-key">-</dd></div>
+      <div><dt>Tempo</dt><dd id="f-bpm">-</dd></div>
+      <div><dt>Habit</dt><dd id="f-habit">-</dd></div>
+      <div><dt>Ice</dt><dd id="f-ice">-</dd></div>
+      <div><dt>Arm</dt><dd id="f-arm">-</dd></div>
+    </dl>
+
+    <div class="dl">
+      <a class="dl-btn" id="dl-fw" href="https://github.com/sfrey/6snowflake7/releases/latest/download/6snowflake7.fwsc">Download the FM-1 firmware <span>beta 0.3, tested on the original chip</span></a>
+      <p class="small"><a href="manual.html#before-you-flash">How to install</a> · <a href="manual.html">Manual</a> · <a href="cheatsheet.html">Cheat sheet</a></p>
     </div>
   </section>
 
@@ -155,10 +158,15 @@
   </section>
 
   <section class="panel" aria-labelledby="t-out">
-    <h2 id="t-out">Output</h2>
+    <h2 id="t-out">Output and MIDI</h2>
     <div class="row2">
       <span class="small">Level (the volume is on Flake, above)</span>
       <span id="meter" class="meter" aria-hidden="true"><i></i></span>
+    </div>
+    <div class="row2 midi" id="midi-row">
+      <button type="button" id="btn-midi">Play from a MIDI keyboard</button>
+      <label id="midi-pick" hidden>Input <select id="midi-in"><option value="">Every input</option></select></label>
+      <span id="midi-state" class="small" aria-live="polite">Notes play the lead; the mod wheel (CC 1) is the humidity, CC 74 the temperature, CC 71 the Snow room, the sustain pedal (CC 66) Permafrost. As on the FM-1, GLOBAL → MIDI sets the channel.</span>
     </div>
   </section>
 </main>

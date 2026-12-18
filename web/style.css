@@ -31,12 +31,9 @@ kbd { background: var(--bg2); border: 1px solid var(--line); border-radius: 4px;
 .top nav a[aria-current], .top nav a:hover { background: var(--bg2); color: #fff; }
 
 main { max-width: 1180px; margin: 0 auto; padding: 0 20px 40px; }
-.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; align-items: start; }
-@media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
 .caption { min-height: 1.6em; text-align: center; color: var(--frost); margin: 8px 0 0; }
 
-.side { display: flex; flex-direction: column; gap: 16px; }
-.start, .codebox, .facts, .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
+.start, .codebox, .facts, .dl, .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
 .start p { margin: 0 0 10px; }
 .start.done { display: none; }
 button {
@@ -88,15 +85,13 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--amber); 
 .moves small { color: var(--muted); }
 .moves button[aria-pressed="true"] small { color: #3d2a08; }
 
-.sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 18px; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px; }
 .sl label { display: flex; justify-content: space-between; font-size: 14px; }
 .sl output { color: var(--frost); font-variant-numeric: tabular-nums; }
 .sl small { display: block; color: var(--muted); font-size: 12.5px; }
 input[type="range"] { width: 100%; accent-color: var(--frost); min-height: 28px; }
 #deep h3 { font-size: 15px; color: var(--frost); margin: 18px 0 8px; letter-spacing: .08em; }
 
-.unit { background: #070d18; border: 1px solid var(--line); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-.screen { margin: 0 auto; width: min(100%, 480px); }
 .screen canvas { width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; border-radius: 10px; border: 8px solid #000; display: block; }
 .fm { display: flex; flex-direction: column; gap: 12px; }
 .knobs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -110,7 +105,7 @@ input[type="range"] { width: 100%; accent-color: var(--frost); min-height: 28px;
 .knob .pm { display: flex; gap: 6px; justify-content: center; }
 .knob .pm button { min-height: 36px; min-width: 0; flex: 1 1 0; padding: 2px 4px; }
 .knob.enc .dial { background: radial-gradient(circle at 40% 35%, #555, #1a1a1a); border-color: #777; }
-.fmb { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.fmb { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .fmb button { min-height: 44px; padding: 6px 4px; font-size: 13.5px; font-weight: 700; letter-spacing: .04em; background: #1a2638; }
 .fmb button.held { background: var(--amber); color: #1a1205; }
 .fmb button.lit { box-shadow: inset 0 -4px 0 var(--amber); }
@@ -139,7 +134,6 @@ input[type="range"] { width: 100%; accent-color: var(--frost); min-height: 28px;
 
 .beta { max-width: 1140px; margin: 0 auto 14px; padding: 10px 16px; border: 1px solid var(--amber); border-radius: 10px; color: var(--ice); background: rgba(255, 196, 107, .08); }
 @media (max-width: 1180px) { .beta { margin-inline: 20px; } }
-.dl { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
 .dl p { margin: 10px 0 0; }
 .dl-btn { display: block; text-decoration: none; font-weight: 800; font-size: 18px; color: #10223a; background: var(--ice); border-radius: 12px; padding: 14px 18px; }
 .dl-btn span { display: block; font-weight: 500; font-size: 14px; color: #36506f; }
@@ -167,3 +161,54 @@ button:active { filter: brightness(1.3); }      /* every press shows */
 #btn-rec.recording .dot { opacity: 1; animation: recpulse 1s ease-in-out infinite; }
 @keyframes recpulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { #btn-rec.recording .dot { animation: none; } }
+
+/* ---- beta 0.3: the instrument is one piece. On a wide screen the screen sits beside the FM-1's controls and the keyboard
+   runs under both, so neither column is left with an empty space; the flake's cards follow in one row of equal heights. */
+.inst {
+  position: relative; display: grid; gap: 14px 22px; margin-top: 4px;
+  background: #070d18; border: 1px solid var(--line); border-radius: 22px; padding: 18px;
+  grid-template-columns: minmax(260px, 400px) minmax(0, 1fr);
+  grid-template-areas: "scr ctl" "kbd kbd";
+}
+.scol { grid-area: scr; display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
+.screen { margin: 0 auto; width: 100%; max-width: 480px; }
+.ctl { grid-area: ctl; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-width: 0; }
+.inst .kbd { grid-area: kbd; }
+.helps { margin: 8px 4px 0; }
+.cards { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, .85fr); gap: 16px; margin-top: 14px; align-items: stretch; }
+.cards .facts { align-content: center; }
+.cards .dl { display: flex; flex-direction: column; justify-content: center; }
+#code { flex: none; }
+@media (max-width: 1100px) { .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .cards .dl { grid-column: 1 / -1; } }
+@media (max-width: 680px) { .cards { grid-template-columns: 1fr; } }
+
+/* the start card floats over the instrument, so nothing moves when it goes */
+.inst .start {
+  position: absolute; z-index: 5; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100% - 24px));
+  box-shadow: 0 12px 48px rgba(0, 0, 0, .65); border-color: var(--frost);
+}
+
+/* a phone (or a narrow window): one column, compact, the screen first */
+@media (max-width: 760px) {
+  .inst { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scr" "ctl" "kbd"; padding: 10px; gap: 10px; border-radius: 16px; }
+  .screen { max-width: min(100%, 52svh); }
+  .screen canvas { border-width: 5px; }
+  .caption { margin: 2px 0 0; font-size: 14px; }
+  .ctl { gap: 8px; }
+  .transport { gap: 6px; }
+  .transport button { padding: 8px 10px; }
+  .knobs { gap: 5px; }
+  .knob { padding: 5px 3px; border-radius: 10px; }
+  .knob .dial { width: 38px; height: 38px; }
+  .knob .dial::after { height: 11px; transform-origin: 50% 15px; }
+  .fmb { gap: 5px; }
+  .fmb button { font-size: 12px; min-height: 40px; padding: 4px 0; }
+  .inst .start { top: 24%; }
+  .top { padding: 8px 12px; }
+  main { padding: 0 8px 30px; }
+}
+@media (max-width: 760px) and (orientation: portrait) { .kbd { height: 150px; } }
+
+.midi { margin-top: 12px; }
+.midi .small { flex: 1 1 320px; }
+[hidden] { display: none !important; }

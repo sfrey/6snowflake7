@@ -62,7 +62,7 @@ DATA_FAMILY = "SIXFLD"              # the SMK store's owner tag (store.h): 1..7 
 SCREEN_NAME = "6SNOWFLAKE7"         # the update loader's screen (FM-1, ldr_screen.c): the name and its colour (RGB565)
 SCREEN_COLOUR = 0xBEBF              # frost blue, #BCD6F8
 PRODUCT = "FM-1_867"                # 6 Snowflake 7: FM-1_867 for every build (a release changes only the version text)
-VERSION = "0.2"                     # APP_VER for builds
+VERSION = "0.3"                     # APP_VER for builds
 
 
 def toolchain():
