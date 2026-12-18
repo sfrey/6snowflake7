@@ -1,5 +1,5 @@
 /* 6 Snowflake 7 offline service worker: the studio keeps working on a snowed-in train */
-const CACHE_NAME = '6snowflake7-0.2';
+const CACHE_NAME = '6snowflake7-0.3';
 const CORE_ASSETS = ['./', './index.html', './style.css', './app.js', './vendor/lame.min.js', './6snowflake7.wasm', './manifest.webmanifest',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 

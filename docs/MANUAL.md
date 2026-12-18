@@ -1,9 +1,9 @@
-# 6❄7 v0.2 beta manual
+# 6❄7 v0.3 beta manual
 
 6❄7 ("6 Snowflake 7") turns the M-VAVE FM-1 into a snow-crystal music box. You choose the weather, a flake grows,
 and the flake plays as a song. Everything below also works in the browser studio, which runs the same code.
 
-> **Beta 0.2.** 6❄7 has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
+> **Beta 0.3.** 6❄7 has been tested on an FM-1 with the original flash chip, not yet on one with the newer chip,
 > though it is designed to work with both. Flashing custom firmware is at your own risk. Back up first, and please report what happens.
 
 ## Before you flash
@@ -169,14 +169,20 @@ GLACIAL LYDIAN, KEY G#, or -14C STAR).
 Notes in play the lead habit. CC 74 = temperature, CC 1 = humidity, CC 71 = snow, CC 66 = Permafrost, CC 123 = all
 notes off. Your keys are sent out on the MIDI channel set on GLOBAL.
 
+The studio takes the same messages from a MIDI keyboard plugged into your computer: open **Output and MIDI** and
+press **Play from a MIDI keyboard** (Chrome, Edge or Firefox). GLOBAL → MIDI sets the channel there too.
+
 ## The browser studio
 
-Open it at [sfrey.github.io/6snowflake7](https://sfrey.github.io/6snowflake7/). Play and Grow sit right under the screen, the
+Open it at [sfrey.github.io/6snowflake7](https://sfrey.github.io/6snowflake7/). On a computer the FM-1 screen sits beside
+its knobs, encoders and buttons, with Play and Grow above the knobs and the keyboard underneath; on a phone they
+stack, screen first. The flake code, the facts and the download follow. The
 form and scale are buttons beside the Habit Pad, and the Sound sliders are grouped and named like the FM-1's pages
 (the output volume is the FLAKE page's VOLUME). It adds a large flake view, a
 draggable Habit Pad (arrow keys move it, Shift for big steps), the moves as buttons, the gallery with pictures,
 share links (`#flake-CODE`), a recorder, and a spoken caption of what is playing. Your computer keys play while
 the on-screen keyboard has focus: A to K are the white keys, W E T Y U the black ones, Z and X change the octave.
+Anywhere else on the page, Space plays or stops and N grows a new flake.
 Settings and the gallery are kept in your browser.
 
 **Recording in the studio.** The red-dot button beside Play and Grow records everything the studio plays: the flake,
@@ -209,6 +215,22 @@ The recording is the FM-1's main output after the master volume, so set VOLUME (
 
 Report problems and ideas on the [issues page](https://github.com/sfrey/6snowflake7/issues). Say whether it was
 the FM-1 or the browser, and include the flake code.
+
+## What's new in beta 0.3
+
+Still a beta: tested on an FM-1 with the original flash chip, designed for both chips.
+
+- **The studio's instrument is one piece.** On a computer the FM-1 screen sits beside the knobs, encoders and
+  buttons, and the keyboard runs under both, so no column is left half empty; the flake code, the facts and the
+  download follow in one row. On a phone it is one compact column, screen first.
+- **The start card floats over the instrument,** so nothing jumps when the sound starts; any key, knob or button
+  starts the sound too.
+- **Play the studio from a MIDI keyboard** (Output and MIDI → Play from a MIDI keyboard; Chrome, Edge or Firefox):
+  the same messages as the FM-1's MIDI input. Keyboards plugged in later are found at once, and with more than one
+  you can pick which to listen to.
+- **Shortcuts:** anywhere on the studio page outside a control, Space plays or stops and N grows a new flake.
+- **The Sound and Deep sliders fill their rows** instead of leaving an empty column on a wide screen.
+- The firmware is unchanged apart from the version on the splash screen (0.3 BETA) and in FM-1 Live.
 
 ## What's new in beta 0.2
 
