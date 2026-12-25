@@ -642,6 +642,45 @@ registerProcessor('snow67-out', SnowOut);`;
         delete b.dataset.busy; lbl.textContent = recLabel(); $('recfmt').disabled = false;
       }
     });
+    /* the page's own shortcuts: Space plays or stops, N grows a new flake (not while typing or playing the keys) */
+    addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const t = e.target;
+      if (t && t.closest && t.closest('input, select, textarea, button, a, summary, [role="slider"], .kbd, [contenteditable]')) return;
+      if (e.key === ' ') { e.preventDefault(); $('btn-play').click(); }
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); $('btn-grow').click(); }
+    });
+    /* a MIDI keyboard (Web MIDI): the same messages the FM-1 takes on its MIDI input, plugged in or out at any time */
+    const midiBtn = $('btn-midi'), midiSel = $('midi-in'), midiState = $('midi-state');
+    if (!navigator.requestMIDIAccess || window.SNOW67_ARTIFACT) $('midi-row').hidden = true;
+    let midi = null;
+    const midiMsg = (ev) => {
+      const sel = midiSel.value;
+      if (sel && ev.currentTarget && ev.currentTarget.id !== sel) return;
+      const d = ev.data; if (!d || !d.length || d[0] >= 0xF0) return;
+      if ((d[0] & 0xF0) === 0x90 && d[2]) ensureAudio();
+      ex.wasm_midi_in(d[0], d[1] || 0, d[2] || 0);
+    };
+    const midiList = () => {
+      const keep = midiSel.value, names = [];
+      while (midiSel.options.length > 1) midiSel.remove(1);
+      midi.inputs.forEach((inp) => { inp.onmidimessage = midiMsg; midiSel.add(new Option(inp.name || 'MIDI input', inp.id)); names.push(inp.name || 'a MIDI input'); });
+      midiSel.value = [...midiSel.options].some((o) => o.value === keep) ? keep : '';
+      $('midi-pick').hidden = names.length < 2;
+      midiState.textContent = names.length
+        ? `Listening to ${names.join(', ')}. Notes play the lead; CC 1 is the humidity, CC 74 the temperature, CC 71 the Snow room, CC 66 Permafrost.`
+        : 'No MIDI keyboard is plugged in. Plug one in and it is found at once.';
+    };
+    midiBtn.addEventListener('click', async () => {
+      ensureAudio();
+      if (midi) { midiList(); return; }
+      try {
+        midi = await navigator.requestMIDIAccess();
+        midi.onstatechange = midiList;
+        midiBtn.textContent = 'Look for MIDI keyboards again';
+        midiList();
+      } catch (e) { midiState.textContent = 'This browser did not allow MIDI. Chrome, Edge and Firefox can, from a page served over https.'; }
+    });
     addEventListener('hashchange', () => { if (loadFromHash()) caption(true); });
     addEventListener('pagehide', storeSave);
   }

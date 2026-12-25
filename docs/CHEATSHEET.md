@@ -1,4 +1,4 @@
-# 6❄7 v0.2 beta cheat sheet
+# 6❄7 v0.3 beta cheat sheet
 
 Beta: tested on an FM-1 with the original flash chip, designed for both chips.
 
@@ -16,6 +16,7 @@ Beta: tested on an FM-1 with the original flash chip, designed for both chips.
 | Lab note | tap SEL (twice: the sound's CPU load) |
 | Record the FM-1 | USB cable to a computer; record the input "6snowflake7 FM-1" (Audacity, QuickTime) |
 | Record in the studio | red-dot button beside Play and Grow; MP3 or WAV |
+| Studio shortcuts | Space = play / stop, N = new flake (outside a control); MIDI keyboard: Output and MIDI |
 
 | Page | Knob 1 | Knob 2 | Knob 3 | Knob 4 |
 | --- | --- | --- | --- | --- |

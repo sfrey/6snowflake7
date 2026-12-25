@@ -185,7 +185,7 @@ def md_to_html(md: str) -> str:
     close_lists()
     return "\n".join(out)
 
-VERSION = "0.2"   # shown on every page (and in the manual and cheat sheet titles)
+VERSION = "0.3"   # shown on every page (and in the manual and cheat sheet titles)
 
 
 def page_shell(title: str, active: str, body: str) -> str:

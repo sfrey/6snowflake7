@@ -1,5 +1,19 @@
 **Beta: tested on an FM-1 with the original flash chip, not yet on one with the newer chip, though it is designed to work with both**; back up your FM-1's factory flash first.
 
+## What's new in beta 0.3
+
+- **The studio's instrument is one piece.** On a computer the FM-1 screen sits beside the knobs, encoders and
+  buttons, and the keyboard runs under both, so no column is left half empty; the flake code, the facts and the
+  download follow in one row. On a phone it is one compact column, screen first.
+- **The start card floats over the instrument,** so nothing jumps when the sound starts; any key, knob or button
+  starts the sound too.
+- **Play the studio from a MIDI keyboard** (Output and MIDI → Play from a MIDI keyboard; Chrome, Edge or Firefox):
+  the same messages as the FM-1's MIDI input. Keyboards plugged in later are found at once, and with more than one
+  you can pick which to listen to.
+- **Shortcuts:** anywhere on the studio page outside a control, Space plays or stops and N grows a new flake.
+- **The Sound and Deep sliders fill their rows** instead of leaving an empty column on a wide screen.
+- The firmware is unchanged apart from the version on the splash screen (0.3 BETA) and in FM-1 Live.
+
 ## What's new in beta 0.2
 
 - **Every new flake is a full surprise:** holding OCT+, or starting the FM-1 or the studio, rolls the form, scale, key, weather, seed, preset and lead voice. A key set with SEL + C4..B4 is kept.

@@ -66,13 +66,13 @@ jobs:
           archive: false
           if-no-files-found: error
 
-      - name: Keep this build in the draft v0.2-beta release (manual runs; a draft is private and publishes nothing)
+      - name: Keep this build in the draft v0.3-beta release (manual runs; a draft is private and publishes nothing)
         if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          T=v0.2-beta
-          TITLE="6❄7 v0.2 beta (draft)"
+          T=v0.3-beta
+          TITLE="6❄7 v0.3 beta (draft)"
           D=$(gh api "repos/$GITHUB_REPOSITORY/releases" --jq '[.[] | select(.draft and (.name | startswith("6❄7 v0.")))][0].tag_name // empty')
           if [ -n "$D" ]; then
             gh release upload "$D" build/6snowflake7.fwsc --clobber
